@@ -1,0 +1,157 @@
+<section class="page-head">
+  <div>
+    <h1>Yêu cầu cứu trợ</h1>
+    <p>Theo dõi và phân công các yêu cầu đang cần điều phối</p>
+  </div>
+</section>
+
+<section class="kpi-grid" aria-label="Tổng quan yêu cầu">
+  <article class="card kpi-card">
+    <span>Tổng yêu cầu</span>
+    <strong>{{ requestsLoading ? '—' : requests.length }}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span>Chờ xử lý</span>
+    <strong class="pending">{{ requestsLoading ? '—' : pendingCount }}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span>Đã phân công</span>
+    <strong class="assigned">{{ requestsLoading ? '—' : assignedCount }}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span>Hoàn thành</span>
+    <strong class="fulfilled">{{ requestsLoading ? '—' : fulfilledCount }}</strong>
+  </article>
+</section>
+
+<section class="coordinator-grid">
+  <section class="card request-card">
+    <div class="filter-row" [formGroup]="filters">
+      <p-select
+        [options]="eventOptions"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="eventId"
+        [loading]="eventsLoading"
+        [disabled]="eventsLoading || eventsError"
+        placeholder="Lọc theo sự kiện"
+        ariaLabel="Lọc theo sự kiện"
+      ></p-select>
+      <p-select
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="status"
+        placeholder="Lọc theo trạng thái"
+        ariaLabel="Lọc theo trạng thái"
+      ></p-select>
+      <span class="result-count">{{ filteredRequests.length }} yêu cầu</span>
+    </div>
+
+    <div class="load-error" *ngIf="requestsError">
+      <span>Không thể tải danh sách yêu cầu.</span>
+      <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadRequests()"></p-button>
+    </div>
+    <div class="load-error" *ngIf="eventsError">
+      <span>Không thể tải bộ lọc sự kiện.</span>
+      <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadEvents()"></p-button>
+    </div>
+
+    <div class="table-wrap">
+      <p-table
+        [value]="filteredRequests"
+        dataKey="id"
+        [loading]="requestsLoading"
+        [paginator]="true"
+        [rows]="8"
+        [rowsPerPageOptions]="[8, 16, 32]"
+        responsiveLayout="scroll"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Khẩn cấp</th>
+            <th>Người yêu cầu</th>
+            <th>Vật tư & tiến độ</th>
+            <th>Số người</th>
+            <th>Gửi lúc</th>
+            <th>Trạng thái</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-request>
+          <tr (click)="focusRequest(request.location)" class="request-row">
+            <td><app-urgency-badge [level]="urgencyLevel(request.urgency)"></app-urgency-badge></td>
+            <td class="requester-cell">
+              <strong>{{ request.requesterName }}</strong>
+              <span>{{ request.phone }}</span>
+            </td>
+            <td class="items-cell">
+              <div class="request-item" *ngFor="let item of request.items">
+                <div class="item-line">
+                  <strong>{{ item.itemName }}</strong>
+                  <span>{{ item.quantityFulfilled | number }} / {{ item.quantityNeeded | number }} {{ item.unit }}</span>
+                </div>
+                <div class="progress-track" role="progressbar"
+                  [attr.aria-valuenow]="itemProgressPercent(item.quantityFulfilled, item.quantityNeeded)"
+                  aria-valuemin="0"
+                  aria-valuemax="100">
+                  <span [style.width.%]="itemProgressPercent(item.quantityFulfilled, item.quantityNeeded)"></span>
+                </div>
+              </div>
+            </td>
+            <td>{{ request.affectedPeople }}</td>
+            <td class="created-at">{{ request.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td><app-status-tag [status]="request.status"></app-status-tag></td>
+            <td class="action-cell">
+              <p-button
+                *ngIf="request.status === 'Pending' || request.status === 'PartiallyAssigned'"
+                label="Phân công"
+                icon="pi pi-send"
+                size="small"
+                (onClick)="assignRequest(request); $event.stopPropagation()"
+              ></p-button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7">
+              <app-empty-state
+                *ngIf="!requestsLoading && !requestsError"
+                title="Không có yêu cầu phù hợp"
+                description="Thay đổi bộ lọc hoặc thử lại sau."
+              ></app-empty-state>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </section>
+
+  <section class="card map-card">
+    <div class="map-heading">
+      <div>
+        <h2>Bản đồ điều phối</h2>
+        <p>Chọn một yêu cầu trong bảng để xem vị trí trên bản đồ.</p>
+      </div>
+    </div>
+    <app-map-picker [markers]="mapMarkers" [value]="mapCenter" [selectable]="false"></app-map-picker>
+    <div class="map-legend">
+      <span><i class="legend-dot urgent"></i>Yêu cầu khẩn cấp (4–5)</span>
+      <span><i class="legend-dot request"></i>Yêu cầu khác</span>
+      <span><i class="legend-dot warehouse"></i>Kho hàng</span>
+      <span><i class="legend-dot volunteer"></i>Tình nguyện viên</span>
+    </div>
+    <div class="map-errors">
+      <div class="load-error" *ngIf="warehousesError">
+        <span>Không tải được vị trí kho.</span>
+        <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadWarehouses()"></p-button>
+      </div>
+      <div class="load-error" *ngIf="volunteersError">
+        <span>Không tải được vị trí tình nguyện viên.</span>
+        <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadVolunteers()"></p-button>
+      </div>
+      <small *ngIf="warehousesLoading || volunteersLoading">Đang tải các vị trí liên quan...</small>
+    </div>
+  </section>
+</section>
