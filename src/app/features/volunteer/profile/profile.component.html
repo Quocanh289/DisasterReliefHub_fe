@@ -1,0 +1,123 @@
+<section class="page-head">
+  <div>
+    <h1>Hồ sơ của tôi</h1>
+    <p>Cập nhật kỹ năng, khu vực phục vụ và trạng thái sẵn sàng</p>
+  </div>
+</section>
+
+<div class="load-error" *ngIf="loadError">
+  <span>Không thể tải hồ sơ tình nguyện viên.</span>
+  <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadProfile()"></p-button>
+</div>
+
+<div class="loading-state" *ngIf="loading" role="status">
+  <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+  <span>Đang tải hồ sơ...</span>
+</div>
+
+<ng-container *ngIf="profile && !loading">
+  <section class="card availability-card">
+    <div class="availability-info">
+      <p-toggleswitch
+        inputId="volunteer-availability"
+        [formControl]="availabilityControl"
+        [disabled]="loading || savingStatus || isBusy"
+        (onChange)="onAvailabilityChange($event.checked)"
+      ></p-toggleswitch>
+      <div>
+        <label for="volunteer-availability">Sẵn sàng nhận nhiệm vụ</label>
+        <p *ngIf="!isBusy">Bật để chuyển sang Available, tắt để chuyển sang Offline.</p>
+        <p *ngIf="isBusy" class="busy-note">Trạng thái Busy do hệ thống quản lý tự động theo nhiệm vụ hiện tại; bạn không thể tự thay đổi.</p>
+      </div>
+    </div>
+    <div class="availability-status">
+      <app-status-tag [status]="profile.status"></app-status-tag>
+      <span>{{ profile.currentLoad }} nhiệm vụ đang nhận</span>
+    </div>
+  </section>
+
+  <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="profile-layout">
+    <section class="card profile-form">
+      <h2>Thông tin tình nguyện viên</h2>
+      <div class="identity-grid">
+        <div class="field">
+          <label for="volunteer-name">Họ tên</label>
+          <input id="volunteer-name" pInputText [value]="profile.fullName" disabled>
+        </div>
+        <div class="field">
+          <label for="volunteer-email">Email</label>
+          <input id="volunteer-email" pInputText [value]="profile.email" disabled>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="volunteer-skills">Kỹ năng</label>
+        <p-multiselect
+          inputId="volunteer-skills"
+          [options]="skillOptions"
+          optionLabel="label"
+          optionValue="value"
+          formControlName="skills"
+          display="chip"
+          [filter]="true"
+          [showToggleAll]="false"
+          placeholder="Chọn kỹ năng gợi ý"
+          appendTo="body"
+        ></p-multiselect>
+        <small class="field-hint">Danh sách gợi ý được tích hợp sẵn; không cần tải danh mục kỹ năng từ API.</small>
+      </div>
+
+      <div class="field add-skill-row">
+        <label for="custom-skill">Thêm kỹ năng khác</label>
+        <div class="add-skill-controls">
+          <input id="custom-skill" pInputText formControlName="skillDraft" placeholder="Nhập kỹ năng">
+          <p-button label="Thêm" icon="pi pi-plus" severity="secondary" [outlined]="true" type="button" (onClick)="addSkill()"></p-button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="service-radius">Bán kính phục vụ (km)<span class="required">*</span></label>
+        <p-inputNumber
+          inputId="service-radius"
+          formControlName="serviceRadiusKm"
+          [min]="0.1"
+          [maxFractionDigits]="1"
+          [useGrouping]="false"
+        ></p-inputNumber>
+        <small class="field-hint">Chỉ nhận nhiệm vụ trong phạm vi phục vụ đã khai báo.</small>
+        <small class="field-error" *ngIf="profileForm.controls.serviceRadiusKm.invalid && profileForm.controls.serviceRadiusKm.touched">Bán kính phải lớn hơn 0.</small>
+      </div>
+
+      <div class="form-actions">
+        <p-button label="Hủy thay đổi" severity="secondary" [outlined]="true" type="button" [disabled]="savingProfile || savingStatus" (onClick)="cancelEdits()"></p-button>
+        <p-button label="Lưu thay đổi" icon="pi pi-save" type="submit" [loading]="savingProfile" [disabled]="savingProfile || savingStatus || loading"></p-button>
+      </div>
+    </section>
+
+    <section class="card map-card">
+      <div class="map-heading">
+        <div>
+          <h2>Vị trí gốc</h2>
+          <p>Nhấn vào bản đồ để đặt hoặc di chuyển vị trí phục vụ.</p>
+        </div>
+        <p-button
+          *ngIf="location"
+          label="Xóa vị trí"
+          icon="pi pi-times"
+          severity="secondary"
+          [text]="true"
+          type="button"
+          (onClick)="clearLocation()"
+        ></p-button>
+      </div>
+      <app-map-picker [value]="location" (valueChange)="onLocationChange($event)"></app-map-picker>
+      <div class="location-readout" *ngIf="location as selectedLocation">
+        <i class="pi pi-map-marker" aria-hidden="true"></i>
+        <span>{{ selectedLocation.latitude | number:'1.4-6' }}, {{ selectedLocation.longitude | number:'1.4-6' }}</span>
+      </div>
+      <div class="location-empty" *ngIf="!location">
+        Chưa đặt vị trí gốc. Bạn có thể lưu hồ sơ mà không chọn vị trí.
+      </div>
+    </section>
+  </form>
+</ng-container>

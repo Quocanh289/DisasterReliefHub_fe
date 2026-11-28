@@ -1,0 +1,151 @@
+<section class="page-head">
+  <div>
+    <h1>Nhiệm vụ của tôi</h1>
+    <p>Danh sách nhiệm vụ được phân công và cập nhật tiến độ giao hàng</p>
+  </div>
+</section>
+
+<div class="load-error" *ngIf="loadError">
+  <span>Không thể tải danh sách nhiệm vụ.</span>
+  <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadAssignments()"></p-button>
+</div>
+
+<section class="card task-tabs-card">
+  <p-tabs [value]="activeTab" (valueChange)="changeTab($event)">
+    <p-tablist>
+      <p-tab value="active">Đang thực hiện ({{ counts.active }})</p-tab>
+      <p-tab value="completed">Hoàn thành ({{ counts.completed }})</p-tab>
+      <p-tab value="failed">Thất bại ({{ counts.failed }})</p-tab>
+    </p-tablist>
+  </p-tabs>
+</section>
+
+<div class="loading-state" *ngIf="loading && assignments.length === 0" role="status">
+  <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+  <span>Đang tải nhiệm vụ...</span>
+</div>
+
+<app-empty-state
+  *ngIf="!loading && !loadError && visibleAssignments.length === 0"
+  [title]="activeTab === 'active' ? 'Chưa có nhiệm vụ đang thực hiện' : activeTab === 'completed' ? 'Chưa có nhiệm vụ hoàn thành' : 'Chưa có nhiệm vụ thất bại'"
+  description="Các nhiệm vụ được phân công cho bạn sẽ hiển thị tại đây."
+></app-empty-state>
+
+<section class="task-layout" *ngIf="visibleAssignments.length > 0">
+  <div class="task-list">
+    <article
+      class="card task-card"
+      *ngFor="let assignment of visibleAssignments"
+      [class.selected]="selectedAssignment?.id === assignment.id"
+      (click)="selectAssignment(assignment.id)"
+    >
+      <header class="task-heading">
+        <div>
+          <h2>Giao vật tư – {{ assignment.requesterName }}</h2>
+          <span class="task-id">Mã nhiệm vụ #{{ assignment.id }}</span>
+        </div>
+        <app-status-tag [status]="assignment.status"></app-status-tag>
+      </header>
+
+      <div class="task-timeline" aria-label="Tiến độ nhiệm vụ">
+        <span [class.done]="assignment.status !== 'Pending'" [class.current]="assignment.status === 'Pending'">1 <small>Nhận</small></span>
+        <i [class.done]="assignment.status === 'Accepted' || assignment.status === 'InTransit' || assignment.status === 'Delivered'"></i>
+        <span [class.done]="assignment.status === 'InTransit' || assignment.status === 'Delivered'" [class.current]="assignment.status === 'Accepted'">2 <small>Đang giao</small></span>
+        <i [class.done]="assignment.status === 'Delivered'"></i>
+        <span [class.done]="assignment.status === 'Delivered'" [class.current]="assignment.status === 'InTransit'">3 <small>Đã giao</small></span>
+      </div>
+
+      <dl class="task-details">
+        <dt>Kho lấy hàng</dt>
+        <dd>{{ assignment.warehouseName }}</dd>
+        <dt>Người nhận</dt>
+        <dd>{{ assignment.requesterName }}</dd>
+        <dt>Vật tư</dt>
+        <dd>
+          <ul class="item-list">
+            <li *ngFor="let item of assignment.items">
+              {{ item.itemName }} · đã giao {{ item.qtyDelivered | number }} / {{ item.qtyDispatched | number }} {{ item.unit }}
+            </li>
+          </ul>
+        </dd>
+        <dt>Dự kiến</dt>
+        <dd>{{ assignment.eta ? (assignment.eta | date:'dd/MM/yyyy HH:mm') : 'Chưa xác định' }}</dd>
+        <ng-container *ngIf="assignment.note">
+          <dt>Ghi chú</dt>
+          <dd>{{ assignment.note }}</dd>
+        </ng-container>
+      </dl>
+
+      <footer class="task-actions" *ngIf="nextStatus(assignment.status) || canReportFailure(assignment.status)">
+        <p-button
+          *ngIf="canReportFailure(assignment.status)"
+          label="Báo sự cố / Thất bại"
+          icon="pi pi-exclamation-triangle"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="updatingId !== null"
+          (onClick)="openFailureDialog(assignment); $event.stopPropagation()"
+        ></p-button>
+        <p-button
+          *ngIf="nextStatus(assignment.status) as status"
+          [label]="nextStatusLabel(assignment.status)"
+          [icon]="status === 'Delivered' ? 'pi pi-check' : 'pi pi-arrow-right'"
+          [severity]="status === 'Delivered' ? 'success' : 'primary'"
+          [loading]="updatingId === assignment.id"
+          [disabled]="updatingId !== null"
+          (onClick)="updateAssignmentStatus(assignment); $event.stopPropagation()"
+        ></p-button>
+      </footer>
+    </article>
+  </div>
+
+  <section class="card map-card">
+    <div class="map-heading">
+      <div>
+        <h2>Bản đồ nhiệm vụ</h2>
+        <p *ngIf="selectedAssignment">Kho lấy hàng · {{ selectedAssignment.warehouseName }}</p>
+      </div>
+    </div>
+    <app-map-picker [markers]="mapMarkers" [value]="mapCenter" [selectable]="false"></app-map-picker>
+    <div class="map-message" *ngIf="warehousesLoading">Đang tải vị trí kho...</div>
+    <div class="map-message error" *ngIf="warehousesError">
+      <span>Không tải được vị trí kho.</span>
+      <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadWarehouses()"></p-button>
+    </div>
+    <div class="map-message" *ngIf="!warehousesLoading && !warehousesError && selectedAssignment && !selectedWarehouse?.location">
+      Chưa có tọa độ cho kho lấy hàng này.
+    </div>
+    <p class="map-note">
+      Bản đồ đang hiển thị vị trí kho lấy hàng. Contract hiện không cung cấp tọa độ điểm giao trong nhiệm vụ của tình nguyện viên.
+    </p>
+    <div class="map-legend"><i></i>Kho lấy hàng</div>
+  </section>
+</section>
+
+<p-dialog
+  [(visible)]="failureDialogVisible"
+  header="Báo sự cố nhiệm vụ"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: 'min(480px, 96vw)' }"
+>
+  <form [formGroup]="failureForm" (ngSubmit)="submitFailure()" class="failure-form">
+    <p *ngIf="failureAssignment">Nhập lý do thất bại cho nhiệm vụ #{{ failureAssignment.id }}.</p>
+    <label for="failure-note">Lý do sự cố<span class="required">*</span></label>
+    <textarea
+      id="failure-note"
+      pTextarea
+      formControlName="note"
+      [autoResize]="true"
+      rows="4"
+      maxlength="500"
+      placeholder="Mô tả lý do không thể hoàn thành nhiệm vụ"
+    ></textarea>
+    <small class="field-error" *ngIf="failureForm.controls.note.hasError('required') && failureForm.controls.note.touched">Vui lòng nhập lý do.</small>
+    <small class="field-error" *ngIf="failureForm.controls.note.hasError('trimmedMinLength') && failureForm.controls.note.touched">Lý do cần ít nhất 5 ký tự, không tính khoảng trắng.</small>
+    <div class="dialog-actions">
+      <p-button label="Đóng" severity="secondary" [outlined]="true" type="button" [disabled]="updatingId !== null" (onClick)="failureDialogVisible = false"></p-button>
+      <p-button label="Xác nhận thất bại" severity="danger" type="submit" [loading]="updatingId !== null" [disabled]="updatingId !== null"></p-button>
+    </div>
+  </form>
+</p-dialog>
