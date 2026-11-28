@@ -1,0 +1,99 @@
+<section class="page-head">
+  <div>
+    <h1>Tình nguyện viên</h1>
+    <p>Danh sách, trạng thái sẵn sàng và vị trí phục vụ</p>
+  </div>
+</section>
+
+<section class="card volunteers-card">
+  <div class="filter-row" [formGroup]="filters">
+    <input pInputText formControlName="search" placeholder="Tìm theo tên hoặc email" aria-label="Tìm tình nguyện viên">
+    <p-select
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      formControlName="status"
+      ariaLabel="Lọc theo trạng thái"
+    ></p-select>
+    <span class="result-count">{{ filteredVolunteers.length }} tình nguyện viên</span>
+  </div>
+
+  <div class="load-error" *ngIf="loadError">
+    <span>Không thể tải danh sách tình nguyện viên.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadVolunteers()"></p-button>
+  </div>
+
+  <div class="volunteer-layout">
+    <div class="table-wrap">
+      <p-table
+        [value]="filteredVolunteers"
+        dataKey="id"
+        [loading]="loading"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        responsiveLayout="scroll"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Tình nguyện viên</th>
+            <th>Kỹ năng</th>
+            <th>Trạng thái</th>
+            <th class="number-cell">Đang nhận</th>
+            <th class="number-cell">Bán kính</th>
+            <th>Vị trí</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-volunteer>
+          <tr>
+            <td class="volunteer-name">
+              <strong>{{ volunteer.fullName }}</strong>
+              <span>{{ volunteer.email }}</span>
+            </td>
+            <td>
+              <div class="skill-chips" *ngIf="volunteer.skills.length > 0; else noSkills">
+                <p-tag *ngFor="let skill of volunteer.skills" [value]="skill" severity="info"></p-tag>
+              </div>
+              <ng-template #noSkills><span class="muted">Chưa khai báo</span></ng-template>
+            </td>
+            <td><app-status-tag [status]="volunteer.status"></app-status-tag></td>
+            <td class="number-cell">{{ volunteer.currentLoad }}</td>
+            <td class="number-cell">{{ volunteer.serviceRadiusKm }} km</td>
+            <td>
+              <p-button
+                *ngIf="volunteer.location as location; else missingLocation"
+                label="Xem bản đồ"
+                icon="pi pi-map-marker"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="focusVolunteer(location)"
+              ></p-button>
+              <ng-template #missingLocation><span class="muted">Chưa cập nhật</span></ng-template>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6">
+              <app-empty-state
+                *ngIf="!loading && !loadError"
+                title="Không tìm thấy tình nguyện viên"
+                description="Thay đổi bộ lọc hoặc thử lại sau."
+              ></app-empty-state>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <section class="map-panel">
+      <div>
+        <h2>Vị trí tình nguyện viên</h2>
+        <p>{{ mapMarkers.length }} vị trí được hiển thị</p>
+      </div>
+      <app-map-picker [markers]="mapMarkers" [value]="mapCenter" [selectable]="false"></app-map-picker>
+      <small class="map-hint">Tình nguyện viên chưa chia sẻ vị trí sẽ không có marker trên bản đồ.</small>
+    </section>
+  </div>
+</section>
