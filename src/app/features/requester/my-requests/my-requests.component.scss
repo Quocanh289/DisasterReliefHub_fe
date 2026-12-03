@@ -1,23 +1,51 @@
-.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .page-head p { margin: 4px 0 0; color: var(--muted); }
 .requests-card { padding: 0; overflow: hidden; }
 .requests-toolbar { display: flex; justify-content: flex-end; padding: 12px 20px; border-bottom: 1px solid var(--border); }
 .request-count { color: var(--muted); font-size: 13px; }
 .table-wrap { min-width: 0; overflow-x: auto; }
-.created-at { min-width: 130px; white-space: nowrap; }
-.coordinates { min-width: 140px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.items-cell { min-width: 220px; }
-.request-item + .request-item { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
-.item-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.request-card-cell { padding: 8px 20px !important; border: 0 !important; background: transparent !important; }
+.request-entry { padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.request-entry-header, .request-entry-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.request-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.request-id { color: var(--muted); font-size: 12px; }
+.request-id strong { color: var(--text); font-family: var(--font-mono, monospace); overflow-wrap: anywhere; }
+.request-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.request-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.request-entry-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; margin-top: 16px; }
+.request-facts { display: flex; flex-direction: column; gap: 10px; }
+.request-fact { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 13px; }
+.request-fact i { flex: 0 0 16px; margin-top: 2px; color: var(--primary); }
+.request-fact strong { color: var(--text); }
+.items-cell { min-width: 0; }
+.request-item + .request-item { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.item-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .item-line > span { color: var(--muted); white-space: nowrap; }
-.progress-track { height: 6px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: var(--neutral-soft); }
+.request-progress { margin-top: 14px; }
+.progress-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+.progress-label strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.progress-track { height: 7px; overflow: hidden; border-radius: 999px; background: var(--neutral-soft); }
 .progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--success); transition: width .2s ease; }
-.action-cell { white-space: nowrap; }
+.request-entry-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.items-count { color: var(--muted); font-size: 12px; }
 .load-error { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--danger); }
 .loading-state { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 32px 16px; color: var(--muted); font-size: 13px; }
 .loading-state .pi-spinner { color: var(--primary); }
+:host ::ng-deep .requests-card .p-datatable-tbody > tr,
+:host ::ng-deep .requests-card .p-datatable-tbody > tr > td { background: transparent; }
+:host ::ng-deep .requests-card .p-datatable-tbody > tr > td { border: 0; }
 
 @media (max-width: 768px) {
   .page-head { align-items: flex-start; flex-direction: column; }
   .requests-toolbar { padding: 10px 16px; }
+  .request-card-cell { padding: 8px 12px !important; }
+  .request-entry-body { grid-template-columns: 1fr; gap: 12px; }
+}
+
+@media (max-width: 520px) {
+  .request-entry { padding: 14px; }
+  .request-entry-header { align-items: flex-start; flex-direction: column; }
+  .request-badges { justify-content: flex-start; }
+  .request-entry-footer { align-items: flex-start; }
+  .item-line { align-items: flex-start; flex-direction: column; gap: 2px; }
 }

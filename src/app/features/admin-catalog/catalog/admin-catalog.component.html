@@ -28,7 +28,7 @@
                 <td><strong>{{ event.name }}</strong></td>
                 <td>{{ formatEventType(event.type) }}</td>
                 <td>{{ event.startTime | date:'dd/MM/yyyy' }} – {{ event.endTime | date:'dd/MM/yyyy' }}</td>
-                <td><span class="status-chip" [class.active]="event.isActive">{{ event.isActive ? 'Đang hoạt động' : 'Đã kết thúc' }}</span></td>
+                <td><span class="status-chip" [class.active]="event.isActive" [class.inactive]="!event.isActive">{{ event.isActive ? 'Đang hoạt động' : 'Đã kết thúc' }}</span></td>
                 <td class="row-actions">
                   <p-button label="Sửa" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="editEvent(event)"></p-button>
                   <p-button icon="pi pi-trash" severity="danger" [outlined]="true" size="small" ariaLabel="Xóa sự kiện" [disabled]="deletingId === event.id" (onClick)="confirmDelete('events', event.id, event.name)"></p-button>
@@ -57,7 +57,7 @@
                 <td><strong>{{ warehouse.name }}</strong></td>
                 <td>{{ warehouse.address || '—' }}</td>
                 <td class="coordinates">{{ warehouse.location ? (warehouse.location.latitude + ', ' + warehouse.location.longitude) : 'Chưa chọn vị trí' }}</td>
-                <td><span class="status-chip" [class.active]="warehouse.isActive">{{ warehouse.isActive ? 'Hoạt động' : 'Tạm ngưng' }}</span></td>
+                <td><span class="status-chip" [class.active]="warehouse.isActive" [class.inactive]="!warehouse.isActive">{{ warehouse.isActive ? 'Hoạt động' : 'Tạm ngưng' }}</span></td>
                 <td class="row-actions">
                   <p-button label="Sửa" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="editWarehouse(warehouse)"></p-button>
                   <p-button icon="pi pi-trash" severity="danger" [outlined]="true" size="small" ariaLabel="Xóa kho" [disabled]="deletingId === warehouse.id" (onClick)="confirmDelete('warehouses', warehouse.id, warehouse.name)"></p-button>
@@ -158,7 +158,9 @@
     </div>
     <div class="field">
       <label>Vị trí kho<span class="required">*</span></label>
-      <app-map-picker [value]="warehouseForm.controls.location.value" (valueChange)="onLocationChange($event)"></app-map-picker>
+      <div class="warehouse-map">
+        <app-map-picker [value]="warehouseForm.controls.location.value" (valueChange)="onLocationChange($event)"></app-map-picker>
+      </div>
       <small class="field-hint" *ngIf="warehouseForm.controls.location.value as location">
         {{ location.latitude | number:'1.4-6' }}, {{ location.longitude | number:'1.4-6' }}
       </small>

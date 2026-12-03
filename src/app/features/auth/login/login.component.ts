@@ -27,7 +27,7 @@ import { extractErrorMessage } from '../../../core/utils/api-error.util';
       </aside>
 
       <main class="auth-form">
-        <section class="auth-card">
+        <section class="auth-card card">
           <h1>Đăng nhập</h1>
           <p class="auth-subtitle">Chào mừng bạn quay lại</p>
 
@@ -86,6 +86,11 @@ import { extractErrorMessage } from '../../../core/utils/api-error.util';
               <p class="auth-switch">Chưa có tài khoản? <a routerLink="/register">Đăng ký</a></p>
             </div>
           </form>
+
+          <div class="auth-route-note">
+            <hr>
+            <p class="small muted">Sau khi đăng nhập, chuyển trang theo role: Requester → Gửi yêu cầu · Volunteer → Nhiệm vụ của tôi · Coordinator/Admin → Yêu cầu cứu trợ</p>
+          </div>
         </section>
       </main>
     </div>

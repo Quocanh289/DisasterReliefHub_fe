@@ -55,6 +55,7 @@ export class ProfileComponent implements OnInit {
   loadError = false;
   savingProfile = false;
   savingStatus = false;
+  skillOptions: SkillOption[] = SKILL_SUGGESTIONS;
 
   readonly availabilityControl = this.fb.nonNullable.control(false);
   readonly profileForm = this.fb.group({
@@ -69,14 +70,6 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProfile();
-  }
-
-  get skillOptions(): SkillOption[] {
-    const selected = this.profileForm.controls.skills.value;
-    const customOptions = selected
-      .filter((skill) => !SKILL_SUGGESTIONS.some((suggestion) => suggestion.value === skill))
-      .map((skill) => ({ label: skill, value: skill }));
-    return [...SKILL_SUGGESTIONS, ...customOptions];
   }
 
   get isBusy(): boolean {
@@ -145,6 +138,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.profileForm.controls.skills.setValue([...skills, newSkill]);
+    this.refreshSkillOptions([...skills, newSkill]);
     this.profileForm.controls.skills.markAsDirty();
     this.profileForm.controls.skillDraft.setValue('');
   }
@@ -198,6 +192,7 @@ export class ProfileComponent implements OnInit {
 
   private setProfile(profile: VolunteerProfile): void {
     this.profile = profile;
+    this.refreshSkillOptions(profile.skills);
     this.profileForm.reset({
       skills: [...profile.skills],
       skillDraft: '',
@@ -205,6 +200,13 @@ export class ProfileComponent implements OnInit {
       location: profile.location
     });
     this.availabilityControl.setValue(profile.status === 'Available');
+  }
+
+  private refreshSkillOptions(skills: string[]): void {
+    const customOptions = skills
+      .filter((skill) => !SKILL_SUGGESTIONS.some((suggestion) => suggestion.value === skill))
+      .map((skill) => ({ label: skill, value: skill }));
+    this.skillOptions = [...SKILL_SUGGESTIONS, ...customOptions];
   }
 
   private showError(summary: string, error: unknown): void {

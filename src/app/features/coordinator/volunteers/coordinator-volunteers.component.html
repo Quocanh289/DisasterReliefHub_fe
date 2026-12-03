@@ -15,6 +15,13 @@
       formControlName="status"
       ariaLabel="Lọc theo trạng thái"
     ></p-select>
+    <p-select
+      [options]="skillOptions"
+      optionLabel="label"
+      optionValue="value"
+      formControlName="skill"
+      ariaLabel="Lọc theo kỹ năng"
+    ></p-select>
     <span class="result-count">{{ filteredVolunteers.length }} tình nguyện viên</span>
   </div>
 
@@ -47,8 +54,13 @@
         <ng-template #body let-volunteer>
           <tr>
             <td class="volunteer-name">
-              <strong>{{ volunteer.fullName }}</strong>
-              <span>{{ volunteer.email }}</span>
+              <div class="volunteer-identity">
+                <span class="volunteer-avatar">{{ volunteer.fullName.charAt(0) | uppercase }}</span>
+                <span>
+                  <strong>{{ volunteer.fullName }}</strong>
+                  <small>{{ volunteer.email }}</small>
+                </span>
+              </div>
             </td>
             <td>
               <div class="skill-chips" *ngIf="volunteer.skills.length > 0; else noSkills">
@@ -93,6 +105,11 @@
         <p>{{ mapMarkers.length }} vị trí được hiển thị</p>
       </div>
       <app-map-picker [markers]="mapMarkers" [value]="mapCenter" [selectable]="false"></app-map-picker>
+      <div class="map-legend">
+        <span><i class="legend-dot available"></i>Available</span>
+        <span><i class="legend-dot busy"></i>Busy</span>
+        <span><i class="legend-dot offline"></i>Offline</span>
+      </div>
       <small class="map-hint">Tình nguyện viên chưa chia sẻ vị trí sẽ không có marker trên bản đồ.</small>
     </section>
   </div>

@@ -7,12 +7,12 @@
 
 <section class="kpi-grid" aria-label="Tổng quan yêu cầu">
   <article class="card kpi-card">
-    <span>Tổng yêu cầu</span>
-    <strong>{{ requestsLoading ? '—' : requests.length }}</strong>
-  </article>
-  <article class="card kpi-card">
     <span>Chờ xử lý</span>
     <strong class="pending">{{ requestsLoading ? '—' : pendingCount }}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span>Khẩn cấp (4–5)</span>
+    <strong class="urgent">{{ requestsLoading ? '—' : urgentCount }}</strong>
   </article>
   <article class="card kpi-card">
     <span>Đã phân công</span>
@@ -27,6 +27,7 @@
 <section class="coordinator-grid">
   <section class="card request-card">
     <div class="filter-row" [formGroup]="filters">
+      <input pInputText formControlName="search" placeholder="Tìm theo tên hoặc SĐT" aria-label="Tìm theo tên hoặc số điện thoại">
       <p-select
         [options]="eventOptions"
         optionLabel="label"
@@ -44,6 +45,14 @@
         formControlName="status"
         placeholder="Lọc theo trạng thái"
         ariaLabel="Lọc theo trạng thái"
+      ></p-select>
+      <p-select
+        [options]="urgencyOptions"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="urgency"
+        placeholder="Mức khẩn cấp"
+        ariaLabel="Lọc theo mức độ khẩn cấp"
       ></p-select>
       <span class="result-count">{{ filteredRequests.length }} yêu cầu</span>
     </div>

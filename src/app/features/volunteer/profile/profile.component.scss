@@ -1,6 +1,6 @@
 .page-head { margin-bottom: 16px; }
 .page-head p { margin: 4px 0 0; color: var(--muted); }
-.availability-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.availability-card { display: flex; min-height: 82px; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .availability-info { display: flex; align-items: center; gap: 14px; }
 .availability-info label { font-size: 14px; font-weight: 600; }
 .availability-info p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
@@ -10,22 +10,23 @@
 .profile-form, .map-card { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 .profile-form h2, .map-heading h2 { margin: 0; font-size: 17px; }
 .identity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .field > label { font-size: 13px; font-weight: 600; }
 .required { margin-left: 2px; color: var(--danger); }
 .field-hint { color: var(--muted); font-size: 12px; }
 .field-error { color: var(--danger); font-size: 12px; }
-.add-skill-controls { display: flex; gap: 8px; }
+.add-skill-controls { display: flex; align-items: center; gap: 12px; }
 .add-skill-controls input { flex: 1; min-width: 0; }
-.form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.form-actions { display: flex; justify-content: flex-end; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .map-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .map-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-app-map-picker { display: block; min-height: 360px; overflow: hidden; border-radius: var(--radius); }
+app-map-picker { display: block; min-height: 440px; overflow: hidden; border-radius: var(--radius); }
 .location-readout { display: flex; align-items: center; gap: 7px; color: var(--primary); font-size: 13px; font-weight: 600; }
 .location-empty { padding: 10px 12px; border-radius: var(--radius-sm); color: var(--muted); background: #f8fafc; font-size: 12px; }
 .load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; color: var(--danger); font-size: 13px; }
 .loading-state { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 36px 16px; color: var(--muted); }
 .loading-state .pi-spinner { color: var(--primary); }
+:host ::ng-deep .form-actions .save-profile .p-button { min-width: 154px; font-weight: 700; }
 
 @media (max-width: 950px) {
   .profile-layout { grid-template-columns: minmax(0, 1fr); }
@@ -35,4 +36,5 @@ app-map-picker { display: block; min-height: 360px; overflow: hidden; border-rad
   .availability-status { width: 100%; justify-content: space-between; }
   .identity-grid { grid-template-columns: minmax(0, 1fr); }
   .form-actions { flex-wrap: wrap; }
+  .form-actions p-button { flex: 1 1 auto; }
 }

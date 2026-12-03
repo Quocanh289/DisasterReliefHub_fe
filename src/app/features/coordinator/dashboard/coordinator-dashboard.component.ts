@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { DisasterEvent, GeoLocation, ReliefRequestResponse, VolunteerProfile, Warehouse } from '../../../core/models/models';
@@ -29,6 +31,7 @@ interface FilterOption<T> {
     ReactiveFormsModule,
     ButtonModule,
     EmptyStateComponent,
+    InputTextModule,
     MapPickerComponent,
     SelectModule,
     StatusTagComponent,
@@ -45,11 +48,19 @@ export class CoordinatorDashboardComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly volunteersApi = inject(VolunteerService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   requests: ReliefRequestResponse[] = [];
+  filteredRequests: ReliefRequestResponse[] = [];
   events: DisasterEvent[] = [];
   warehouses: Warehouse[] = [];
   volunteers: VolunteerProfile[] = [];
+  assignedCount = 0;
+  pendingCount = 0;
+  urgentCount = 0;
+  fulfilledCount = 0;
+  mapMarkers: MapMarker[] = [];
+  mapCenter: GeoLocation | null = null;
   requestsLoading = true;
   eventsLoading = true;
   warehousesLoading = true;
@@ -62,7 +73,9 @@ export class CoordinatorDashboardComponent implements OnInit {
 
   readonly filters = this.fb.nonNullable.group({
     eventId: '',
-    status: ''
+    status: '',
+    urgency: '',
+    search: ''
   });
 
   readonly eventOptions: FilterOption<string>[] = [{ label: 'Tất cả sự kiện', value: '' }];
@@ -74,40 +87,38 @@ export class CoordinatorDashboardComponent implements OnInit {
     { label: 'Hoàn thành', value: 'Fulfilled' },
     { label: 'Đã hủy', value: 'Cancelled' }
   ];
+  readonly urgencyOptions: FilterOption<string>[] = [
+    { label: 'Tất cả mức khẩn cấp', value: '' },
+    { label: 'Khẩn cấp (4–5)', value: 'high' },
+    { label: 'Mức 3', value: 'medium' },
+    { label: 'Mức 1–2', value: 'low' }
+  ];
 
   ngOnInit(): void {
+    this.filters.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.recomputeState());
+    this.recomputeState();
     this.loadRequests();
     this.loadEvents();
     this.loadWarehouses();
     this.loadVolunteers();
   }
 
-  get filteredRequests(): ReliefRequestResponse[] {
-    const { eventId, status } = this.filters.getRawValue();
-    return this.requests.filter((request) =>
-      (!eventId || request.eventId === eventId) && (!status || request.status === status)
+  private recomputeState(): void {
+    const { eventId, status, urgency, search } = this.filters.getRawValue();
+    const query = search.trim().toLocaleLowerCase();
+    this.filteredRequests = this.requests.filter((request) =>
+      (!eventId || request.eventId === eventId)
+      && (!status || request.status === status)
+      && (!query || request.requesterName.toLocaleLowerCase().includes(query) || request.phone.includes(query))
+      && (!urgency
+        || (urgency === 'high' && request.urgency >= 4)
+        || (urgency === 'medium' && request.urgency === 3)
+        || (urgency === 'low' && request.urgency <= 2))
     );
-  }
-
-  get assignedCount(): number {
-    return this.requests.filter((request) =>
-      request.status === 'PartiallyAssigned' || request.status === 'Assigned'
-    ).length;
-  }
-
-  get pendingCount(): number {
-    return this.requests.filter((request) => request.status === 'Pending').length;
-  }
-
-  get fulfilledCount(): number {
-    return this.requests.filter((request) => request.status === 'Fulfilled').length;
-  }
-
-  get mapMarkers(): MapMarker[] {
     const requestMarkers: MapMarker[] = this.filteredRequests.map((request) => ({
       location: request.location,
       label: `${request.requesterName} · Khẩn cấp ${request.urgency} · ${request.affectedPeople} người`,
-      color: request.urgency >= 4 ? 'red' : request.urgency === 3 ? 'orange' : 'blue'
+      color: request.urgency >= 4 ? 'red' : 'blue'
     }));
     const warehouseMarkers: MapMarker[] = this.warehouses.flatMap((warehouse) => warehouse.location
       ? [{
@@ -120,18 +131,25 @@ export class CoordinatorDashboardComponent implements OnInit {
       ? [{
           location: volunteer.location,
           label: `TNV: ${volunteer.fullName} · ${volunteer.status}`,
-          color: volunteer.status === 'Available' ? 'purple' : volunteer.status === 'Busy' ? 'orange' : 'blue'
+          color: 'purple'
         }]
       : []);
-    return [...requestMarkers, ...warehouseMarkers, ...volunteerMarkers];
-  }
-
-  get mapCenter(): GeoLocation | null {
-    return this.focusedLocation
+    this.mapMarkers = [...requestMarkers, ...warehouseMarkers, ...volunteerMarkers];
+    this.mapCenter = this.focusedLocation
       ?? this.filteredRequests[0]?.location
       ?? this.warehouses.find((warehouse) => warehouse.location)?.location
       ?? this.volunteers.find((volunteer) => volunteer.location)?.location
       ?? null;
+    this.assignedCount = 0;
+    this.pendingCount = 0;
+    this.urgentCount = 0;
+    this.fulfilledCount = 0;
+    for (const request of this.requests) {
+      if (request.status === 'PartiallyAssigned' || request.status === 'Assigned') this.assignedCount += 1;
+      if (request.status === 'Pending') this.pendingCount += 1;
+      if (request.urgency >= 4) this.urgentCount += 1;
+      if (request.status === 'Fulfilled') this.fulfilledCount += 1;
+    }
   }
 
   urgencyLevel(level: number): 1 | 2 | 3 | 4 | 5 {
@@ -145,6 +163,7 @@ export class CoordinatorDashboardComponent implements OnInit {
 
   focusRequest(location: GeoLocation): void {
     this.focusedLocation = location;
+    this.recomputeState();
   }
 
   assignRequest(request: ReliefRequestResponse): void {
@@ -160,6 +179,7 @@ export class CoordinatorDashboardComponent implements OnInit {
       next: (requests) => {
         this.requests = requests;
         this.requestsLoading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.requestsLoading = false;
@@ -196,6 +216,7 @@ export class CoordinatorDashboardComponent implements OnInit {
       next: (warehouses) => {
         this.warehouses = warehouses;
         this.warehousesLoading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.warehousesLoading = false;
@@ -212,6 +233,7 @@ export class CoordinatorDashboardComponent implements OnInit {
       next: (volunteers) => {
         this.volunteers = volunteers;
         this.volunteersLoading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.volunteersLoading = false;

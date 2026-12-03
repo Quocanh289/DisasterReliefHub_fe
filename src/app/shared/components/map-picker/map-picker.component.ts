@@ -12,7 +12,7 @@ export interface MapMarker {
 @Component({
   selector: 'app-map-picker',
   standalone: true,
-  template: '<div #mapContainer class="map-picker" aria-label="Location map"></div>',
+  template: '<div #mapContainer class="map-picker" [class.is-selectable]="selectable" aria-label="Bản đồ OpenStreetMap"></div>',
   styleUrl: './map-picker.component.scss'
 })
 export class MapPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
@@ -25,14 +25,21 @@ export class MapPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
   private map?: L.Map;
   private selectedMarker?: L.Marker;
   private markerLayers: L.Marker[] = [];
+  private resizeObserver?: ResizeObserver;
+  private resizeFrame?: number;
 
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+    if (this.resizeFrame !== undefined) cancelAnimationFrame(this.resizeFrame);
     this.map?.remove();
     this.map = undefined;
   }
 
   ngAfterViewInit(): void {
     this.initializeMap();
+    this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ pan: false }));
+    this.resizeObserver.observe(this.mapContainer.nativeElement);
+    this.resizeFrame = requestAnimationFrame(() => this.map?.invalidateSize({ pan: false }));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

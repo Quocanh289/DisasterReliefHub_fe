@@ -48,11 +48,11 @@
       </header>
 
       <div class="task-timeline" aria-label="Tiến độ nhiệm vụ">
-        <span [class.done]="assignment.status !== 'Pending'" [class.current]="assignment.status === 'Pending'">1 <small>Nhận</small></span>
+        <span [class.done]="assignment.status !== 'Pending'" [class.current]="assignment.status === 'Pending'"><b>1</b><small>Nhận</small></span>
         <i [class.done]="assignment.status === 'Accepted' || assignment.status === 'InTransit' || assignment.status === 'Delivered'"></i>
-        <span [class.done]="assignment.status === 'InTransit' || assignment.status === 'Delivered'" [class.current]="assignment.status === 'Accepted'">2 <small>Đang giao</small></span>
+        <span [class.done]="assignment.status === 'InTransit' || assignment.status === 'Delivered'" [class.current]="assignment.status === 'Accepted'"><b>2</b><small>Đang giao</small></span>
         <i [class.done]="assignment.status === 'Delivered'"></i>
-        <span [class.done]="assignment.status === 'Delivered'" [class.current]="assignment.status === 'InTransit'">3 <small>Đã giao</small></span>
+        <span [class.done]="assignment.status === 'Delivered'" [class.current]="assignment.status === 'InTransit'"><b>3</b><small>Đã giao</small></span>
       </div>
 
       <dl class="task-details">
@@ -103,22 +103,32 @@
     <div class="map-heading">
       <div>
         <h2>Bản đồ nhiệm vụ</h2>
-        <p *ngIf="selectedAssignment">Kho lấy hàng · {{ selectedAssignment.warehouseName }}</p>
+        <p *ngIf="selectedAssignment">Vị trí kho lấy hàng · Nhiệm vụ #{{ selectedAssignment.id }}</p>
+        <p *ngIf="!selectedAssignment">Chọn nhiệm vụ để xem vị trí kho.</p>
       </div>
     </div>
-    <app-map-picker [markers]="mapMarkers" [value]="mapCenter" [selectable]="false"></app-map-picker>
-    <div class="map-message" *ngIf="warehousesLoading">Đang tải vị trí kho...</div>
     <div class="map-message error" *ngIf="warehousesError">
       <span>Không tải được vị trí kho.</span>
       <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadWarehouses()"></p-button>
     </div>
-    <div class="map-message" *ngIf="!warehousesLoading && !warehousesError && selectedAssignment && !selectedWarehouse?.location">
-      Chưa có tọa độ cho kho lấy hàng này.
+    <div class="map-message" *ngIf="warehousesLoading">
+      <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+      <span>Đang tải vị trí kho...</span>
     </div>
-    <p class="map-note">
-      Bản đồ đang hiển thị vị trí kho lấy hàng. Contract hiện không cung cấp tọa độ điểm giao trong nhiệm vụ của tình nguyện viên.
-    </p>
-    <div class="map-legend"><i></i>Kho lấy hàng</div>
+    <app-map-picker
+      *ngIf="selectedWarehouse?.location && mapMarkers.length > 0"
+      [markers]="mapMarkers"
+      [value]="mapCenter"
+      [selectable]="false"
+    ></app-map-picker>
+    <div class="map-message empty" *ngIf="!warehousesLoading && !warehousesError && selectedAssignment && !selectedWarehouse?.location">
+      Kho lấy hàng chưa có vị trí trên bản đồ.
+    </div>
+    <div class="map-legend" *ngIf="mapMarkers.length > 0">
+      <i aria-hidden="true"></i>
+      <span>Kho lấy hàng</span>
+    </div>
+    <p class="map-note">Bản đồ hiển thị vị trí kho của nhiệm vụ đang chọn.</p>
   </section>
 </section>
 

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -9,6 +10,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { InventoryItem, Item, UpsertInventoryRequest, Warehouse } from '../../../core/models/models';
+import { AuthService } from '../../../core/services/auth.service';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { extractErrorMessage } from '../../../core/utils/api-error.util';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -31,13 +33,17 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
   styleUrl: './inventories.component.scss'
 })
 export class InventoriesComponent implements OnInit {
+  private readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogService);
   private readonly messages = inject(MessageService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   warehouses: Warehouse[] = [];
   items: Item[] = [];
   inventories: InventoryItem[] = [];
+  filteredInventories: InventoryItem[] = [];
+  availableItems: Item[] = [];
   loadingWarehouses = true;
   loadingItems = true;
   loadingInventories = false;
@@ -47,6 +53,10 @@ export class InventoriesComponent implements OnInit {
   saving = false;
   dialogVisible = false;
   editingInventory: InventoryItem | null = null;
+
+  get canManageInventory(): boolean {
+    return this.auth.currentUser()?.role === 'Admin';
+  }
 
   readonly filterForm = this.fb.nonNullable.group({
     warehouseId: [''],
@@ -62,24 +72,24 @@ export class InventoriesComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.filterForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.recomputeState());
+    this.recomputeState();
     this.loadWarehouses();
     this.loadItems();
   }
 
-  get filteredInventories(): InventoryItem[] {
+  private recomputeState(): void {
     const searchTerm = this.filterForm.controls.searchTerm.value.trim().toLocaleLowerCase();
-    if (!searchTerm) return this.inventories;
-    return this.inventories.filter((inventory) => inventory.itemName.toLocaleLowerCase().includes(searchTerm));
-  }
-
-  get availableItems(): Item[] {
     const warehouseId = this.filterForm.controls.warehouseId.value;
+    this.filteredInventories = searchTerm
+      ? this.inventories.filter((inventory) => inventory.itemName.toLocaleLowerCase().includes(searchTerm))
+      : this.inventories;
     const existingItemIds = new Set(
       this.inventories
         .filter((inventory) => inventory.warehouseId === warehouseId)
         .map((inventory) => inventory.itemId)
     );
-    return this.items.filter((item) => !existingItemIds.has(item.id));
+    this.availableItems = this.items.filter((item) => !existingItemIds.has(item.id));
   }
 
   get selectedWarehouseName(): string {
@@ -92,6 +102,7 @@ export class InventoriesComponent implements OnInit {
       this.inventories = [];
       this.loadingInventories = false;
       this.inventoriesError = false;
+      this.recomputeState();
       return;
     }
     this.loadInventories(warehouseId);
@@ -114,6 +125,7 @@ export class InventoriesComponent implements OnInit {
           this.inventories = [];
           this.loadingInventories = false;
         }
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.loadingWarehouses = false;
@@ -130,6 +142,7 @@ export class InventoriesComponent implements OnInit {
       next: (items) => {
         this.items = items;
         this.loadingItems = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.loadingItems = false;
@@ -147,6 +160,7 @@ export class InventoriesComponent implements OnInit {
       next: (inventories) => {
         this.inventories = inventories;
         this.loadingInventories = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.loadingInventories = false;

@@ -1,0 +1,234 @@
+<section class="page-head">
+  <div>
+    <h1>Yêu cầu cứu trợ nghi trùng</h1>
+    <p>Đối chiếu thông tin trước khi gộp hoặc giữ yêu cầu độc lập.</p>
+  </div>
+  <p-button
+    label="Làm mới"
+    icon="pi pi-refresh"
+    severity="secondary"
+    [outlined]="true"
+    [loading]="loading"
+    (onClick)="loadDuplicates()"
+  ></p-button>
+</section>
+
+<section class="card duplicate-list">
+  <div class="list-summary">
+    <div>
+      <h2>Danh sách cần duyệt</h2>
+      <p>Các yêu cầu được hệ thống phát hiện có khả năng trùng lặp.</p>
+    </div>
+    <span class="result-count">{{ duplicates.length }} yêu cầu</span>
+  </div>
+
+  <div class="load-error" *ngIf="loadError">
+    <span>Không thể tải danh sách yêu cầu nghi trùng.</span>
+    <p-button
+      label="Thử lại"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      (onClick)="loadDuplicates()"
+    ></p-button>
+  </div>
+
+  <app-empty-state
+    *ngIf="!loading && !loadError && duplicates.length === 0"
+    title="Không có yêu cầu nghi trùng"
+    description="Các yêu cầu mới được phát hiện sẽ xuất hiện tại đây."
+  ></app-empty-state>
+
+  <div class="table-wrap" *ngIf="duplicates.length > 0">
+    <p-table [value]="duplicates" dataKey="id" [loading]="loading" responsiveLayout="scroll">
+      <ng-template #header>
+        <tr>
+          <th>Người gửi yêu cầu nghi trùng</th>
+          <th>Yêu cầu gốc</th>
+          <th>Vật tư</th>
+          <th>Khoảng cách</th>
+          <th>Thời gian</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-duplicate>
+        <tr [class.selected]="selectedDuplicate?.id === duplicate.id">
+          <td class="requester-cell">
+            <strong>{{ duplicate.requesterName }}</strong>
+            <span>{{ duplicate.phone }}</span>
+          </td>
+          <td class="requester-cell">
+            <strong>{{ duplicate.originalRequest.requesterName }}</strong>
+            <span>{{ duplicate.originalRequest.phone }}</span>
+          </td>
+          <td>{{ duplicate.items.length }} mặt hàng</td>
+          <td class="distance">{{ duplicate.distanceMeters | number:'1.1-1' }} m</td>
+          <td class="created-at">{{ duplicate.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="select-cell">
+            <p-button
+              label="Đối chiếu"
+              icon="pi pi-arrow-right-arrow-left"
+              size="small"
+              [outlined]="selectedDuplicate?.id !== duplicate.id"
+              [ariaLabel]="'Đối chiếu yêu cầu của ' + duplicate.requesterName"
+              (onClick)="selectDuplicate(duplicate)"
+            ></p-button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>
+
+<ng-container *ngIf="selectedDuplicate as selected">
+  <section class="compare-grid" aria-label="Đối chiếu yêu cầu">
+    <article class="card compare-card original-card">
+      <div class="compare-heading">
+        <div>
+          <span class="eyebrow">Yêu cầu gốc</span>
+          <h2>{{ selected.originalRequest.requesterName }}</h2>
+        </div>
+        <span class="request-badge original-badge">Đơn gốc</span>
+      </div>
+      <dl class="request-details">
+        <dt>Người gửi</dt>
+        <dd>{{ selected.originalRequest.requesterName }}</dd>
+        <dt>Số điện thoại</dt>
+        <dd><a [href]="'tel:' + selected.originalRequest.phone">{{ selected.originalRequest.phone }}</a></dd>
+        <dt>Thời gian tạo</dt>
+        <dd>{{ selected.originalRequest.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Mức khẩn cấp</dt>
+        <dd><span class="urgency">Mức {{ selected.originalRequest.urgency }} / 5</span></dd>
+        <dt>Số người ảnh hưởng</dt>
+        <dd>{{ selected.originalRequest.affectedPeople }}</dd>
+      </dl>
+      <div class="items-heading">
+        <h3>Vật tư yêu cầu</h3>
+        <span>{{ selected.originalRequest.items.length }} mặt hàng</span>
+      </div>
+      <ul class="item-list">
+        <li
+          *ngFor="let item of selected.originalRequest.items"
+          [class.shared-item]="isSharedItem(item)"
+        >
+          <div>
+            <strong>{{ item.itemName }}</strong>
+            <span>{{ item.quantityNeeded }} {{ item.unit }} · Đã đáp ứng {{ item.quantityFulfilled }}</span>
+          </div>
+          <span class="shared-badge" *ngIf="isSharedItem(item)">Trùng vật tư</span>
+        </li>
+      </ul>
+    </article>
+
+    <article class="card compare-card duplicate-card">
+      <div class="compare-heading">
+        <div>
+          <span class="eyebrow">Yêu cầu nghi trùng</span>
+          <h2>{{ selected.requesterName }}</h2>
+        </div>
+        <span class="request-badge duplicate-badge">Cách {{ selected.distanceMeters | number:'1.1-1' }} m</span>
+      </div>
+      <dl class="request-details">
+        <dt>Người gửi</dt>
+        <dd>{{ selected.requesterName }}</dd>
+        <dt>Số điện thoại</dt>
+        <dd><a [href]="'tel:' + selected.phone">{{ selected.phone }}</a></dd>
+        <dt>Thời gian tạo</dt>
+        <dd>{{ selected.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Mức khẩn cấp</dt>
+        <dd><span class="urgency">Mức {{ selected.urgency }} / 5</span></dd>
+        <dt>Số người ảnh hưởng</dt>
+        <dd>{{ selected.affectedPeople }}</dd>
+      </dl>
+      <div class="items-heading">
+        <h3>Vật tư yêu cầu</h3>
+        <span>{{ selected.items.length }} mặt hàng</span>
+      </div>
+      <ul class="item-list">
+        <li *ngFor="let item of selected.items" [class.shared-item]="isSharedItem(item)">
+          <div>
+            <strong>{{ item.itemName }}</strong>
+            <span>{{ item.quantityNeeded }} {{ item.unit }} · Đã đáp ứng {{ item.quantityFulfilled }}</span>
+          </div>
+          <span class="shared-badge" *ngIf="isSharedItem(item)">Trùng vật tư</span>
+        </li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="card map-card">
+    <div class="map-heading">
+      <div>
+        <h2>Vị trí hai yêu cầu</h2>
+        <p>Khoảng cách giữa hai địa điểm: {{ selected.distanceMeters | number:'1.1-1' }} m.</p>
+      </div>
+      <div class="map-legend">
+        <span><i class="legend-dot original-dot"></i>Yêu cầu gốc</span>
+        <span><i class="legend-dot duplicate-dot"></i>Yêu cầu nghi trùng</span>
+      </div>
+    </div>
+    <app-map-picker [markers]="mapMarkers" [value]="mapCenter" [selectable]="false"></app-map-picker>
+  </section>
+
+  <section class="resolution-actions" aria-label="Xử lý yêu cầu trùng lặp">
+    <p-button
+      label="Gộp vào đơn gốc"
+      icon="pi pi-clone"
+      severity="success"
+      [disabled]="resolving"
+      (onClick)="openResolutionDialog('Merge')"
+    ></p-button>
+    <p-button
+      label="Giữ độc lập"
+      icon="pi pi-check"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="resolving"
+      (onClick)="openResolutionDialog('Keep')"
+    ></p-button>
+  </section>
+</ng-container>
+
+<p-dialog
+  [visible]="dialogVisible"
+  (visibleChange)="dialogVisible = $event"
+  [header]="resolutionAction === 'Merge' ? 'Gộp yêu cầu vào đơn gốc' : 'Giữ yêu cầu độc lập'"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!resolving"
+  styleClass="duplicate-resolution-dialog"
+>
+  <p class="dialog-copy" *ngIf="resolutionAction === 'Merge'">
+    Các vật tư sẽ được cộng vào đơn gốc và yêu cầu nghi trùng sẽ được hủy.
+  </p>
+  <p class="dialog-copy" *ngIf="resolutionAction === 'Keep'">
+    Yêu cầu sẽ được chuyển về trạng thái chờ xử lý để tiếp tục điều phối độc lập.
+  </p>
+  <label class="note-label" for="duplicate-resolution-note">Ghi chú (không bắt buộc)</label>
+  <textarea
+    id="duplicate-resolution-note"
+    pTextarea
+    [(ngModel)]="resolutionNote"
+    rows="4"
+    maxlength="1000"
+    placeholder="Nhập lý do hoặc thông tin đối chiếu..."
+    [disabled]="resolving"
+  ></textarea>
+  <ng-template #footer>
+    <p-button
+      label="Hủy"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="resolving"
+      (onClick)="closeResolutionDialog()"
+    ></p-button>
+    <p-button
+      [label]="resolutionAction === 'Merge' ? 'Xác nhận gộp' : 'Xác nhận giữ độc lập'"
+      [icon]="resolutionAction === 'Merge' ? 'pi pi-clone' : 'pi pi-check'"
+      [loading]="resolving"
+      [disabled]="!selectedDuplicate || !resolutionAction"
+      (onClick)="confirmResolution()"
+    ></p-button>
+  </ng-template>
+</p-dialog>

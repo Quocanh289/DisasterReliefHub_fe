@@ -5,7 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TableModule } from 'primeng/table';
 import { Router } from '@angular/router';
-import { ReliefRequestItemResponse, ReliefRequestResponse } from '../../../core/models/models';
+import { ReliefRequestResponse } from '../../../core/models/models';
 import { ReliefRequestService } from '../../../core/services/relief-request.service';
 import { extractErrorMessage } from '../../../core/utils/api-error.util';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -72,9 +72,18 @@ export class MyRequestsComponent implements OnInit {
     });
   }
 
-  itemProgressPercent(item: ReliefRequestItemResponse): number {
-    if (item.quantityNeeded <= 0) return 0;
-    return Math.min(100, Math.max(0, (item.quantityFulfilled / item.quantityNeeded) * 100));
+  requestQuantityNeeded(request: ReliefRequestResponse): number {
+    return request.items.reduce((total, item) => total + item.quantityNeeded, 0);
+  }
+
+  requestQuantityFulfilled(request: ReliefRequestResponse): number {
+    return request.items.reduce((total, item) => total + item.quantityFulfilled, 0);
+  }
+
+  requestProgressPercent(request: ReliefRequestResponse): number {
+    const quantityNeeded = this.requestQuantityNeeded(request);
+    if (quantityNeeded <= 0) return 0;
+    return Math.min(100, Math.max(0, (this.requestQuantityFulfilled(request) / quantityNeeded) * 100));
   }
 
   newRequest(): void {

@@ -4,8 +4,9 @@
 Build the Angular frontend for the Disaster Relief Volunteer & Supply Coordination Platform, using the .NET 8 API at `http://localhost:8080/api`.
 
 - Actors: `Admin`, `Coordinator`, `Volunteer`, `Requester`.
-- Phase 1 only: authentication, catalog and stock, volunteer profile/status, relief request creation, manual assignment, assignment execution, and notifications.
-- Out of scope: SignalR real-time features, deduplication UI, allocation-plan approval, minimum-cost-flow triggers, rerouting, isolated zones, `GET /skills`, and `PATCH /notifications/{id}/read`.
+- Implement the complete Phase 1 and Phase 2 scope described by the root `api-contract.md`, including duplicate-request review/resolution, allocation plans, audit-log queries, and SignalR notifications.
+- Phase 3 remains out of scope unless explicitly requested: automatic Min Cost Flow solving, isolated-zone handling with `ST_SquareGrid`, GPS tracking, and rerouting.
+- Do not invent or call routes absent from `api-contract.md`, including `GET /skills` and `PATCH /notifications/{id}/read`.
 
 ## Technical Rules
 - Use Angular 18 standalone components, strict TypeScript, RxJS, reactive forms, Angular Router, and Leaflet.
@@ -36,3 +37,4 @@ For F1-F6 tasks: plan exact files and interactions first, wait for approval, imp
 - Parse RFC 7807 validation errors, `detail`, `title`, legacy `{ message }`, then HTTP status fallbacks. Do not call `GET /skills` or `PATCH /notifications/{id}/read`.
 - Every screen should represent loading, error with retry, empty, and submitting/disabled states where applicable.
 - Use reactive forms, clean up subscriptions, surface failures, and do not leave TODOs, unfinished placeholders, or console logging.
+- Performance is mandatory: never bind a getter that creates a new array or object (`.filter()`, `.map()`, object literals, etc.) directly to a template (`*ngFor`, `p-table`, `app-map-picker`). Keep stable state fields and update them through `recomputeState()` when source data changes.

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -41,15 +42,21 @@ export class CoordinatorVolunteersComponent implements OnInit {
   private readonly messages = inject(MessageService);
   private readonly volunteersApi = inject(VolunteerService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   volunteers: VolunteerProfile[] = [];
+  skillOptions: Array<{ label: string; value: string }> = [{ label: 'Tất cả kỹ năng', value: '' }];
+  filteredVolunteers: VolunteerProfile[] = [];
+  mapMarkers: MapMarker[] = [];
+  mapCenter: GeoLocation | null = null;
   loading = true;
   loadError = false;
   focusedLocation: GeoLocation | null = null;
 
   readonly filters = this.fb.nonNullable.group({
     status: '' as VolunteerStatus | '',
-    search: ''
+    search: '',
+    skill: ''
   });
   readonly statusOptions: StatusOption[] = [
     { label: 'Tất cả trạng thái', value: '' },
@@ -59,36 +66,40 @@ export class CoordinatorVolunteersComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.filters.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.recomputeState());
+    this.recomputeState();
     this.loadVolunteers();
   }
 
-  get filteredVolunteers(): VolunteerProfile[] {
-    const { status, search } = this.filters.getRawValue();
+  private recomputeState(): void {
+    const { status, search, skill } = this.filters.getRawValue();
     const query = search.trim().toLocaleLowerCase();
-    return this.volunteers.filter((volunteer) =>
+    this.skillOptions = [
+      { label: 'Tất cả kỹ năng', value: '' },
+      ...[...new Set(this.volunteers.flatMap((volunteer) => volunteer.skills))]
+        .sort((left, right) => left.localeCompare(right, 'vi'))
+        .map((entry) => ({ label: entry, value: entry }))
+    ];
+    this.filteredVolunteers = this.volunteers.filter((volunteer) =>
       (!status || volunteer.status === status)
+      && (!skill || volunteer.skills.includes(skill))
       && (!query || volunteer.fullName.toLocaleLowerCase().includes(query) || volunteer.email.toLocaleLowerCase().includes(query))
     );
-  }
-
-  get mapMarkers(): MapMarker[] {
-    return this.filteredVolunteers.flatMap((volunteer) => volunteer.location
+    this.mapMarkers = this.filteredVolunteers.flatMap((volunteer) => volunteer.location
       ? [{
           location: volunteer.location,
           label: `${volunteer.fullName} · ${volunteer.status}`,
           color: volunteer.status === 'Available' ? 'green' : volunteer.status === 'Busy' ? 'orange' : 'blue'
         }]
       : []);
-  }
-
-  get mapCenter(): GeoLocation | null {
-    return this.focusedLocation
+    this.mapCenter = this.focusedLocation
       ?? this.filteredVolunteers.find((volunteer) => volunteer.location)?.location
       ?? null;
   }
 
   focusVolunteer(location: GeoLocation): void {
     this.focusedLocation = location;
+    this.recomputeState();
   }
 
   loadVolunteers(): void {
@@ -98,6 +109,7 @@ export class CoordinatorVolunteersComponent implements OnInit {
       next: (volunteers) => {
         this.volunteers = volunteers;
         this.loading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.loading = false;

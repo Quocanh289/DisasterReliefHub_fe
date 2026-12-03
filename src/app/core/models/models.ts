@@ -3,8 +3,20 @@ export type UserRole = Role;
 export type PublicRole = 'Requester' | 'Volunteer';
 
 export type VolunteerStatus = 'Available' | 'Busy' | 'Offline';
-export type ReliefRequestStatus = 'Pending' | 'PartiallyAssigned' | 'Assigned' | 'Fulfilled' | 'Cancelled';
+export type DisasterEventStatus = 'Active' | 'Closed';
+export type WarehouseStatus = 'Active' | 'Inactive';
+export type DisasterEventType = 'Storm' | 'Flood' | 'Landslide';
+export type ReliefRequestStatus =
+  | 'Pending'
+  | 'PartiallyAssigned'
+  | 'PartiallyFulfilled'
+  | 'Assigned'
+  | 'InProgress'
+  | 'Fulfilled'
+  | 'SuspectedDuplicate'
+  | 'Cancelled';
 export type AssignmentStatus = 'Pending' | 'Accepted' | 'InTransit' | 'Delivered' | 'Failed';
+export type AllocationPlanStatus = 'Draft' | 'Approved' | 'Rejected' | 'Superseded';
 
 export interface GeoLocation {
   longitude: number;
@@ -39,6 +51,11 @@ export interface RefreshRequest {
 export interface DisasterEvent {
   id: string;
   name: string;
+  type?: DisasterEventType;
+  startAt?: string;
+  endAt?: string | null;
+  status?: DisasterEventStatus;
+  // Legacy catalog-form fields are normalized by CatalogService.
   isActive?: boolean;
   description?: string;
   startTime?: string;
@@ -57,7 +74,10 @@ export interface Warehouse {
   id: string;
   name: string;
   address?: string | null;
-  location?: GeoLocation | null;
+  capacity?: number;
+  location: GeoLocation | null;
+  status?: WarehouseStatus;
+  // Legacy catalog-form field is normalized by CatalogService.
   isActive?: boolean;
 }
 
@@ -127,10 +147,11 @@ export interface ReliefRequestItemResponse {
   quantityFulfilled: number;
 }
 
-export interface ReliefRequestResponse {
+export interface ReliefRequest {
   id: string;
+  duplicateOfId: string | null;
   eventId: string | null;
-  requesterId: string;
+  requesterId: string | null;
   requesterName: string;
   phone: string;
   location: GeoLocation;
@@ -139,6 +160,18 @@ export interface ReliefRequestResponse {
   status: ReliefRequestStatus;
   createdAt: string;
   items: ReliefRequestItemResponse[];
+}
+
+export type ReliefRequestResponse = ReliefRequest;
+
+export interface DuplicateReliefRequestResponse extends ReliefRequest {
+  originalRequest: ReliefRequest;
+  distanceMeters: number;
+}
+
+export interface ResolveDuplicateDto {
+  action: 'Merge' | 'Keep';
+  note?: string | null;
 }
 
 export interface CreateAssignmentDto {
@@ -166,6 +199,7 @@ export interface AssignmentItemResponse {
 
 export interface AssignmentResponse {
   id: string;
+  planId?: string | null;
   requestId: string;
   requesterName: string;
   warehouseId: string;
@@ -176,6 +210,78 @@ export interface AssignmentResponse {
   eta: string | null;
   note: string | null;
   items: AssignmentItemResponse[];
+}
+
+export interface AllocationPlanItemResponse {
+  id: string;
+  requestId: string;
+  warehouseId: string;
+  volunteerId: string;
+  itemId: string;
+  quantity: number;
+  eta: string | null;
+}
+
+export interface AllocationPlan {
+  id: string;
+  eventId: string | null;
+  status: AllocationPlanStatus;
+  note: string | null;
+  createdBy: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  allocations: AllocationPlanItemResponse[];
+}
+
+export interface CreateAllocationPlanItemDto {
+  itemId: string;
+  quantity: number;
+}
+
+export interface CreateAllocationPlanAllocationDto {
+  requestId: string;
+  warehouseId: string;
+  volunteerId: string;
+  eta?: string | null;
+  items: CreateAllocationPlanItemDto[];
+}
+
+export interface CreateAllocationPlanDto {
+  eventId?: string | null;
+  note?: string | null;
+  allocations: CreateAllocationPlanAllocationDto[];
+}
+
+export interface AllocationPlanActionDto {
+  note?: string | null;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorId: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  beforeJson: string | null;
+  afterJson: string | null;
+  createdAt: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface AuditLogQuery {
+  actorId?: string;
+  action?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface NotificationItem {

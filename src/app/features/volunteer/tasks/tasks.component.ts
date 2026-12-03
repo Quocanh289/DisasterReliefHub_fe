@@ -47,6 +47,18 @@ export class TasksComponent implements OnInit {
 
   assignments: AssignmentResponse[] = [];
   warehouses: Warehouse[] = [];
+
+  activeAssignments: AssignmentResponse[] = [];
+  completedAssignments: AssignmentResponse[] = [];
+  failedAssignments: AssignmentResponse[] = [];
+  visibleAssignments: AssignmentResponse[] = [];
+  selectedAssignment: AssignmentResponse | null = null;
+  selectedWarehouse: Warehouse | null = null;
+  counts: Record<AssignmentTab, number> = { active: 0, completed: 0, failed: 0 };
+
+  mapMarkers: MapMarker[] = [];
+  mapCenter: GeoLocation | null = null;
+
   loading = true;
   warehousesLoading = true;
   loadError = false;
@@ -56,6 +68,7 @@ export class TasksComponent implements OnInit {
   updatingId: string | null = null;
   failureDialogVisible = false;
   failureAssignment: AssignmentResponse | null = null;
+
   readonly failureForm: FailureForm = this.fb.nonNullable.group({
     note: ['', [Validators.required, trimmedNoteValidator, Validators.maxLength(500)]]
   });
@@ -65,67 +78,18 @@ export class TasksComponent implements OnInit {
     this.loadWarehouses();
   }
 
-  get activeAssignments(): AssignmentResponse[] {
-    return this.assignments.filter((assignment) =>
-      assignment.status === 'Pending' || assignment.status === 'Accepted' || assignment.status === 'InTransit'
-    );
-  }
-
-  get completedAssignments(): AssignmentResponse[] {
-    return this.assignments.filter((assignment) => assignment.status === 'Delivered');
-  }
-
-  get failedAssignments(): AssignmentResponse[] {
-    return this.assignments.filter((assignment) => assignment.status === 'Failed');
-  }
-
-  get visibleAssignments(): AssignmentResponse[] {
-    if (this.activeTab === 'completed') return this.completedAssignments;
-    if (this.activeTab === 'failed') return this.failedAssignments;
-    return this.activeAssignments;
-  }
-
-  get selectedAssignment(): AssignmentResponse | null {
-    return this.visibleAssignments.find((assignment) => assignment.id === this.selectedAssignmentId)
-      ?? this.visibleAssignments[0]
-      ?? null;
-  }
-
-  get selectedWarehouse(): Warehouse | null {
-    const assignment = this.selectedAssignment;
-    return this.warehouses.find((warehouse) => warehouse.id === assignment?.warehouseId) ?? null;
-  }
-
-  get mapMarkers(): MapMarker[] {
-    const warehouse = this.selectedWarehouse;
-    if (!warehouse?.location) return [];
-    return [{
-      location: warehouse.location,
-      label: `Kho lấy hàng: ${warehouse.name}`,
-      color: 'green'
-    }];
-  }
-
-  get mapCenter(): GeoLocation | null {
-    return this.selectedWarehouse?.location ?? null;
-  }
-
-  get counts(): Record<AssignmentTab, number> {
-    return {
-      active: this.activeAssignments.length,
-      completed: this.completedAssignments.length,
-      failed: this.failedAssignments.length
-    };
-  }
-
-  changeTab(value: string | number): void {
+  changeTab(value: string | number | undefined): void {
     if (value !== 'active' && value !== 'completed' && value !== 'failed') return;
+    if (this.activeTab === value) return;
     this.activeTab = value;
-    this.selectedAssignmentId = this.visibleAssignments[0]?.id ?? null;
+    this.selectedAssignmentId = null;
+    this.recomputeState();
   }
 
   selectAssignment(id: string): void {
+    if (this.selectedAssignmentId === id) return;
     this.selectedAssignmentId = id;
+    this.recomputeState();
   }
 
   nextStatus(status: AssignmentStatus): Exclude<AssignmentStatus, 'Pending'> | null {
@@ -173,9 +137,7 @@ export class TasksComponent implements OnInit {
       next: (assignments) => {
         this.assignments = assignments;
         this.loading = false;
-        if (!this.visibleAssignments.some((assignment) => assignment.id === this.selectedAssignmentId)) {
-          this.selectedAssignmentId = this.visibleAssignments[0]?.id ?? null;
-        }
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.loading = false;
@@ -192,6 +154,7 @@ export class TasksComponent implements OnInit {
       next: (warehouses) => {
         this.warehouses = warehouses;
         this.warehousesLoading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.warehousesLoading = false;
@@ -199,6 +162,63 @@ export class TasksComponent implements OnInit {
         this.showError('Không tải được vị trí kho', error);
       }
     });
+  }
+
+  private recomputeState(): void {
+    this.activeAssignments = this.assignments.filter(
+      (a) => a.status === 'Pending' || a.status === 'Accepted' || a.status === 'InTransit'
+    );
+    this.completedAssignments = this.assignments.filter((a) => a.status === 'Delivered');
+    this.failedAssignments = this.assignments.filter((a) => a.status === 'Failed');
+
+    this.counts = {
+      active: this.activeAssignments.length,
+      completed: this.completedAssignments.length,
+      failed: this.failedAssignments.length
+    };
+
+    if (this.activeTab === 'completed') {
+      this.visibleAssignments = this.completedAssignments;
+    } else if (this.activeTab === 'failed') {
+      this.visibleAssignments = this.failedAssignments;
+    } else {
+      this.visibleAssignments = this.activeAssignments;
+    }
+
+    const found = this.visibleAssignments.find((a) => a.id === this.selectedAssignmentId)
+      ?? this.visibleAssignments[0]
+      ?? null;
+    this.selectedAssignment = found;
+    this.selectedAssignmentId = found?.id ?? null;
+
+    const warehouse = found
+      ? (this.warehouses.find((w) => w.id === found.warehouseId) ?? null)
+      : null;
+    this.selectedWarehouse = warehouse;
+
+    if (!warehouse?.location) {
+      if (this.mapMarkers.length > 0) this.mapMarkers = [];
+      this.mapCenter = null;
+      return;
+    }
+
+    const nextLabel = `Kho lấy hàng: ${warehouse.name}`;
+    const current = this.mapMarkers[0];
+    if (
+      this.mapMarkers.length === 1 &&
+      current.location.latitude === warehouse.location.latitude &&
+      current.location.longitude === warehouse.location.longitude &&
+      current.label === nextLabel
+    ) {
+      return;
+    }
+
+    this.mapCenter = warehouse.location;
+    this.mapMarkers = [{
+      location: warehouse.location,
+      label: nextLabel,
+      color: 'green'
+    }];
   }
 
   private updateStatus(
@@ -209,13 +229,11 @@ export class TasksComponent implements OnInit {
     this.updatingId = assignment.id;
     this.assignmentsApi.updateStatus(assignment.id, { status, note }).subscribe({
       next: (updated) => {
-        this.assignments = this.assignments.map((entry) => entry.id === updated.id ? updated : entry);
+        this.assignments = this.assignments.map((entry) => (entry.id === updated.id ? updated : entry));
         this.updatingId = null;
         this.failureDialogVisible = false;
         this.failureAssignment = null;
-        if (!this.visibleAssignments.some((entry) => entry.id === this.selectedAssignmentId)) {
-          this.selectedAssignmentId = this.visibleAssignments[0]?.id ?? null;
-        }
+        this.recomputeState();
         this.messages.add({
           severity: 'success',
           summary: 'Đã cập nhật nhiệm vụ',

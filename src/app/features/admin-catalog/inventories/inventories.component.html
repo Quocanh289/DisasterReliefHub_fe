@@ -19,6 +19,7 @@
     <label class="sr-only" for="inventory-search">Tìm vật tư</label>
     <input id="inventory-search" pInputText formControlName="searchTerm" placeholder="Tìm vật tư...">
     <p-button
+      *ngIf="canManageInventory"
       label="Thêm tồn kho"
       icon="pi pi-plus"
       [disabled]="!filterForm.controls.warehouseId.value || loadingItems || itemsError"
@@ -58,8 +59,8 @@
           <th class="number-cell">Tồn thực tế</th>
           <th class="number-cell">Đang giữ chỗ</th>
           <th class="number-cell">Ngưỡng an toàn</th>
-          <th class="number-cell">Khả dụng</th>
-          <th></th>
+          <th class="number-cell available-heading">Khả dụng</th>
+          <th *ngIf="canManageInventory"></th>
         </tr>
       </ng-template>
       <ng-template #body let-inventory>
@@ -69,16 +70,18 @@
           <td class="number-cell">{{ inventory.quantityOnHand | number }}</td>
           <td class="number-cell">{{ inventory.quantityCommitted | number }}</td>
           <td class="number-cell">{{ inventory.safetyStock | number }}</td>
-          <td class="number-cell" [ngClass]="availabilityClass(inventory.available)">
-            <strong>{{ inventory.available | number }}</strong>
+          <td class="number-cell">
+            <span class="availability-value" [ngClass]="availabilityClass(inventory.available)">
+              <strong>{{ inventory.available | number }}</strong>
+            </span>
           </td>
-          <td>
+          <td *ngIf="canManageInventory">
             <p-button label="Sửa" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="editInventory(inventory)"></p-button>
           </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="7">
+        <tr><td [attr.colspan]="canManageInventory ? 7 : 6">
           <app-empty-state
             *ngIf="!inventoriesError"
             [title]="loadingInventories ? 'Đang tải tồn kho…' : (filterForm.controls.searchTerm.value ? 'Không tìm thấy vật tư' : 'Kho chưa có tồn kho')"
@@ -130,17 +133,7 @@
       ></p-inputNumber>
       <small class="field-error" *ngIf="inventoryForm.controls.quantityOnHand.invalid && inventoryForm.controls.quantityOnHand.touched">Số lượng phải lớn hơn hoặc bằng 0.</small>
     </div>
-    <div class="field">
-      <label for="inventory-committed">Đang giữ chỗ</label>
-      <p-inputNumber
-        inputId="inventory-committed"
-        formControlName="quantityCommitted"
-        [readonly]="true"
-        [disabled]="true"
-        [useGrouping]="false"
-      ></p-inputNumber>
-      <small class="field-hint">Số lượng được hệ thống quản lý khi phân công.</small>
-    </div>
+    <div class="inventory-warning">“Đã giữ chỗ” do hệ thống tự tính khi phân công và không thể chỉnh sửa.</div>
     <div class="field">
       <label for="inventory-safety-stock">Ngưỡng an toàn<span class="required">*</span></label>
       <p-inputNumber
@@ -152,7 +145,6 @@
       ></p-inputNumber>
       <small class="field-error" *ngIf="inventoryForm.controls.safetyStock.invalid && inventoryForm.controls.safetyStock.touched">Ngưỡng phải lớn hơn hoặc bằng 0.</small>
     </div>
-    <div class="inventory-warning">“Đang giữ chỗ” do hệ thống tự tính khi phân công và không thể chỉnh sửa.</div>
     <div class="dialog-actions">
       <p-button label="Hủy" severity="secondary" [outlined]="true" type="button" (onClick)="dialogVisible = false"></p-button>
       <p-button label="Lưu" type="submit" [loading]="saving" [disabled]="saving"></p-button>

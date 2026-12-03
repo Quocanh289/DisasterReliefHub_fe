@@ -70,16 +70,6 @@
     <div class="field supplies-field">
       <div class="supplies-heading">
         <label>Vật tư cần hỗ trợ<span class="required">*</span></label>
-        <p-button
-          label="Thêm vật tư"
-          icon="pi pi-plus"
-          severity="secondary"
-          [outlined]="true"
-          size="small"
-          type="button"
-          [disabled]="itemsLoading || itemsError || items.length === 0"
-          (onClick)="addItemRow()"
-        ></p-button>
       </div>
 
       <div class="catalog-error" *ngIf="itemsError">
@@ -93,9 +83,14 @@
       ></app-empty-state>
 
       <div class="supply-list" formArrayName="items" *ngIf="items.length > 0">
+        <div class="supply-row supply-header" aria-hidden="true">
+          <span>Vật tư</span>
+          <span>Số lượng</span>
+          <span></span>
+        </div>
         <div class="supply-row" *ngFor="let row of itemRows.controls; let index = index" [formGroupName]="index">
-          <div class="field supply-select">
-            <label [for]="'supply-item-' + index">Vật tư</label>
+          <div class="supply-control">
+            <label class="sr-only" [for]="'supply-item-' + index">Vật tư</label>
             <p-select
               [inputId]="'supply-item-' + index"
               [options]="itemOptionsFor(index)"
@@ -108,8 +103,8 @@
             ></p-select>
             <small class="field-error" *ngIf="row.get('itemId')?.invalid && row.get('itemId')?.touched">Vui lòng chọn vật tư.</small>
           </div>
-          <div class="field supply-quantity">
-            <label [for]="'supply-quantity-' + index">Số lượng</label>
+          <div class="supply-control">
+            <label class="sr-only" [for]="'supply-quantity-' + index">Số lượng</label>
             <p-inputNumber
               [inputId]="'supply-quantity-' + index"
               formControlName="quantity"
@@ -130,6 +125,18 @@
           ></p-button>
         </div>
       </div>
+
+      <p-button
+        class="add-item-button"
+        label="Thêm vật tư"
+        icon="pi pi-plus"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        type="button"
+        [disabled]="itemsLoading || itemsError || items.length === 0"
+        (onClick)="addItemRow()"
+      ></p-button>
 
       <small class="field-error" *ngIf="itemRows.hasError('minlength') && itemRows.touched">Cần chọn ít nhất một vật tư.</small>
     </div>
@@ -171,6 +178,5 @@
       <span>{{ location.latitude | number:'1.4-6' }}, {{ location.longitude | number:'1.4-6' }}</span>
     </div>
     <small class="field-error" *ngIf="locationControlInvalid">Vui lòng chọn vị trí cần cứu trợ trên bản đồ.</small>
-    <p class="map-note">Bản đồ OpenStreetMap. Tọa độ được gửi đúng định dạng longitude, latitude.</p>
   </section>
 </form>

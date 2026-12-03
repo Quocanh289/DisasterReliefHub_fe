@@ -28,8 +28,8 @@ import { extractErrorMessage } from '../../../core/utils/api-error.util';
       </aside>
 
       <main class="auth-form">
-        <section class="auth-card">
-          <h1>Tạo tài khoản</h1>
+        <section class="auth-card card">
+          <h1 class="register-title">Tạo tài khoản</h1>
 
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <div class="auth-fields">
@@ -149,7 +149,7 @@ export class RegisterComponent {
     fullName: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(12)]],
-    role: this.formBuilder.nonNullable.control<PublicRole>('Volunteer', Validators.required)
+    role: this.formBuilder.nonNullable.control<PublicRole>('Requester', Validators.required)
   });
   submitting = false;
 

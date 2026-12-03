@@ -1,13 +1,13 @@
 .page-head { margin-bottom: 16px; }
 .page-head p { margin: 4px 0 0; color: var(--muted); }
-.assignment-card { max-width: 1040px; margin: 0 auto; }
-.assignment-form { display: flex; flex-direction: column; gap: 20px; }
-.field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.assignment-card { max-width: 1120px; margin: 0 auto; }
+.assignment-form { display: flex; flex-direction: column; gap: 18px; }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .field > label { font-size: 13px; font-weight: 600; }
 .required { margin-left: 2px; color: var(--danger); }
 .field-hint { color: var(--muted); font-size: 12px; }
 .field-error { display: block; margin-top: 4px; color: var(--danger); font-size: 12px; }
-.request-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: #f8fafc; }
+.request-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
 .summary-heading { display: flex; align-items: center; gap: 12px; }
 .summary-heading strong, .summary-heading span { display: block; }
 .summary-heading span { margin-top: 3px; color: var(--muted); font-size: 12px; }
@@ -16,23 +16,25 @@
 .section-title h2 { margin: 0; font-size: 16px; }
 .section-title p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .table-wrap { min-width: 0; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-.allocation-table { width: 100%; border-collapse: collapse; }
+.allocation-table { width: 100%; min-width: 650px; border-collapse: collapse; }
 .allocation-table th, .allocation-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .allocation-table th { color: var(--muted); background: #f8fafc; font-size: 12px; font-weight: 600; }
 .allocation-table tbody tr:last-child td { border-bottom: 0; }
+.allocation-table tbody tr:hover { background: #F8FAFC; }
 .allocation-table td strong, .allocation-table .unit { display: block; }
 .allocation-table .unit { margin-top: 3px; color: var(--muted); font-size: 12px; }
 .number-cell { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.available-heading { color: var(--primary) !important; }
 .quantity-column { width: 210px; }
 .allocation-table p-inputNumber { display: block; width: 150px; }
-.low-stock { color: var(--danger); font-weight: 600; }
+.low-stock { color: #B91C1C; background: var(--danger-soft); font-weight: 700; }
 .inventory-error { justify-content: flex-start; }
 .optional-fields { padding-top: 4px; }
-.form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.form-actions { display: flex; justify-content: flex-end; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
 .load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; color: var(--danger); font-size: 12px; }
 
 @media (max-width: 700px) {
-  .assignment-card { padding: 16px; }
+  .assignment-card { padding: 16px 20px; }
   .selection-grid { grid-template-columns: minmax(0, 1fr); }
   .request-summary { align-items: flex-start; flex-direction: column; }
   .allocation-table th, .allocation-table td { padding: 9px 8px; }

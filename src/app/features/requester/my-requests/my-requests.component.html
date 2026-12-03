@@ -29,51 +29,72 @@
 
   <div class="table-wrap" *ngIf="requests.length > 0">
     <p-table [value]="requests" dataKey="id" [loading]="loading" [paginator]="true" [rows]="10" responsiveLayout="scroll">
-      <ng-template #header>
-        <tr>
-          <th>Thời gian gửi</th>
-          <th>Vật tư & tiến độ</th>
-          <th>Khẩn cấp</th>
-          <th>Số người</th>
-          <th>Vị trí (Vĩ độ, Kinh độ)</th>
-          <th>Trạng thái</th>
-          <th></th>
-        </tr>
-      </ng-template>
       <ng-template #body let-request>
-        <tr>
-          <td class="created-at">{{ request.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
-          <td class="items-cell">
-            <div class="request-item" *ngFor="let item of request.items">
-              <div class="item-line">
-                <strong>{{ item.itemName }}</strong>
-                <span>{{ item.quantityFulfilled | number }} / {{ item.quantityNeeded | number }} {{ item.unit }}</span>
+        <tr class="request-row">
+          <td class="request-card-cell">
+            <article class="request-entry">
+              <header class="request-entry-header">
+                <div class="request-identity">
+                  <span class="request-id">Mã yêu cầu <strong>#{{ request.id }}</strong></span>
+                  <time class="request-time" [attr.datetime]="request.createdAt">{{ request.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
+                </div>
+                <div class="request-badges">
+                  <app-urgency-badge [level]="request.urgency"></app-urgency-badge>
+                  <app-status-tag [status]="request.status"></app-status-tag>
+                </div>
+              </header>
+
+              <div class="request-entry-body">
+                <div class="request-facts">
+                  <div class="request-fact">
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                    <span><strong>{{ request.affectedPeople | number }}</strong> người bị ảnh hưởng</span>
+                  </div>
+                  <div class="request-fact">
+                    <i class="pi pi-map-marker" aria-hidden="true"></i>
+                    <span>{{ request.location.latitude | number:'1.4-6' }}, {{ request.location.longitude | number:'1.4-6' }}</span>
+                  </div>
+                </div>
+
+                <div class="items-cell">
+                  <div class="request-item" *ngFor="let item of request.items">
+                    <div class="item-line">
+                      <strong>{{ item.itemName }}</strong>
+                      <span>{{ item.quantityFulfilled | number }} / {{ item.quantityNeeded | number }} {{ item.unit }}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="progress-track" role="progressbar"
-                [attr.aria-valuenow]="itemProgressPercent(item)"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-label]="'Tiến độ ' + item.itemName">
-                <span [style.width.%]="itemProgressPercent(item)"></span>
+
+              <div class="request-progress">
+                <div class="progress-label">
+                  <span>Tiến độ vật tư</span>
+                  <strong>{{ requestQuantityFulfilled(request) | number }} / {{ requestQuantityNeeded(request) | number }}</strong>
+                </div>
+                <div class="progress-track" role="progressbar"
+                  [attr.aria-valuenow]="requestProgressPercent(request)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="'Tiến độ vật tư yêu cầu ' + request.id">
+                  <span [style.width.%]="requestProgressPercent(request)"></span>
+                </div>
               </div>
-            </div>
-          </td>
-          <td><app-urgency-badge [level]="request.urgency"></app-urgency-badge></td>
-          <td>{{ request.affectedPeople }}</td>
-          <td class="coordinates">{{ request.location.latitude | number:'1.4-6' }}, {{ request.location.longitude | number:'1.4-6' }}</td>
-          <td><app-status-tag [status]="request.status"></app-status-tag></td>
-          <td class="action-cell">
-            <p-button
-              *ngIf="request.status === 'Pending'"
-              label="Hủy"
-              icon="pi pi-times"
-              severity="danger"
-              [outlined]="true"
-              size="small"
-              [loading]="cancellingId === request.id"
-              [disabled]="cancellingId !== null"
-              (onClick)="requestCancellation(request)"
-            ></p-button>
+
+              <footer class="request-entry-footer">
+                <span class="items-count">{{ request.items.length }} loại vật tư</span>
+                <p-button
+                  *ngIf="request.status === 'Pending'"
+                  label="Hủy yêu cầu"
+                  icon="pi pi-times"
+                  severity="danger"
+                  [outlined]="true"
+                  size="small"
+                  [loading]="cancellingId === request.id"
+                  [disabled]="cancellingId !== null"
+                  (onClick)="requestCancellation(request)"
+                ></p-button>
+              </footer>
+            </article>
           </td>
         </tr>
       </ng-template>

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -21,6 +22,11 @@ type AllocationGroup = FormGroup<{
   itemId: FormControl<string>;
   quantity: FormControl<number | null>;
 }>;
+
+interface SelectOption {
+  label: string;
+  value: string;
+}
 
 const integerValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   Number.isInteger(Number(control.value)) ? null : { integer: true };
@@ -51,10 +57,19 @@ export class CoordinatorAssignComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly volunteersApi = inject(VolunteerService);
+  private readonly destroyRef = inject(DestroyRef);
 
   requests: ReliefRequestResponse[] = [];
+  assignableRequests: ReliefRequestResponse[] = [];
   warehouses: Warehouse[] = [];
+  warehouseOptions: SelectOption[] = [];
   volunteers: VolunteerProfile[] = [];
+  availableVolunteers: VolunteerProfile[] = [];
+  requestOptions: SelectOption[] = [];
+  volunteerOptions: SelectOption[] = [];
+  selectedRequest: ReliefRequestResponse | null = null;
+  canSubmit = false;
+  hasInventoryLoaded = false;
   inventories: InventoryItem[] = [];
   requestsLoading = true;
   warehousesLoading = true;
@@ -79,6 +94,8 @@ export class CoordinatorAssignComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.recomputeState());
+    this.recomputeState();
     this.preferredRequestId = this.route.snapshot.queryParamMap.get('requestId');
     this.loadRequests();
     this.loadWarehouses();
@@ -89,43 +106,26 @@ export class CoordinatorAssignComponent implements OnInit {
     return this.form.controls.items;
   }
 
-  get assignableRequests(): ReliefRequestResponse[] {
-    return this.requests.filter((request) =>
+  private recomputeState(): void {
+    this.assignableRequests = this.requests.filter((request) =>
       request.status === 'Pending' || request.status === 'PartiallyAssigned'
     );
-  }
-
-  get availableVolunteers(): VolunteerProfile[] {
-    return this.volunteers.filter((volunteer) => volunteer.status === 'Available');
-  }
-
-  get requestOptions(): Array<{ label: string; value: string }> {
-    return this.assignableRequests.map((request) => ({
+    this.availableVolunteers = this.volunteers.filter((volunteer) => volunteer.status === 'Available');
+    this.requestOptions = this.assignableRequests.map((request) => ({
       label: `${request.requesterName} · ${request.phone} · Mức ${request.urgency} · ${this.requestStatusLabel(request.status)}`,
       value: request.id
     }));
-  }
-
-  get warehouseOptions(): Array<{ label: string; value: string }> {
-    return this.warehouses.map((warehouse) => ({
+    this.warehouseOptions = this.warehouses.map((warehouse) => ({
       label: warehouse.name + (warehouse.address ? ` · ${warehouse.address}` : ''),
       value: warehouse.id
     }));
-  }
-
-  get volunteerOptions(): Array<{ label: string; value: string }> {
-    return this.availableVolunteers.map((volunteer) => ({
+    this.volunteerOptions = this.availableVolunteers.map((volunteer) => ({
       label: `${volunteer.fullName} · ${volunteer.currentLoad} nhiệm vụ · ${volunteer.serviceRadiusKm} km`,
       value: volunteer.id
     }));
-  }
-
-  get selectedRequest(): ReliefRequestResponse | null {
-    return this.assignableRequests.find((request) => request.id === this.form.controls.requestId.value) ?? null;
-  }
-
-  get canSubmit(): boolean {
-    return !this.saving
+    this.selectedRequest = this.assignableRequests.find((request) => request.id === this.form.controls.requestId.value) ?? null;
+    this.hasInventoryLoaded = this.inventoriesLoaded && !this.inventoriesError;
+    this.canSubmit = !this.saving
       && !this.requestsLoading
       && !this.warehousesLoading
       && !this.volunteersLoading
@@ -137,17 +137,15 @@ export class CoordinatorAssignComponent implements OnInit {
       && this.allocations.controls.every((_, index) => this.allocationMessage(index) === null);
   }
 
-  get hasInventoryLoaded(): boolean {
-    return this.inventoriesLoaded && !this.inventoriesError;
-  }
-
   loadRequests(): void {
     this.requestsLoading = true;
     this.requestsError = false;
+    this.recomputeState();
     this.reliefRequests.list().subscribe({
       next: (requests) => {
         this.requests = requests;
         this.requestsLoading = false;
+        this.recomputeState();
         const preferred = this.preferredRequestId;
         if (preferred && this.assignableRequests.some((request) => request.id === preferred)) {
           this.form.controls.requestId.setValue(preferred);
@@ -157,6 +155,7 @@ export class CoordinatorAssignComponent implements OnInit {
       error: (error: unknown) => {
         this.requestsLoading = false;
         this.requestsError = true;
+        this.recomputeState();
         this.showError('Không tải được danh sách yêu cầu', error);
       }
     });
@@ -165,14 +164,17 @@ export class CoordinatorAssignComponent implements OnInit {
   loadWarehouses(): void {
     this.warehousesLoading = true;
     this.warehousesError = false;
+    this.recomputeState();
     this.catalog.warehouses().subscribe({
       next: (warehouses) => {
         this.warehouses = warehouses;
         this.warehousesLoading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.warehousesLoading = false;
         this.warehousesError = true;
+        this.recomputeState();
         this.showError('Không tải được danh sách kho', error);
       }
     });
@@ -181,14 +183,17 @@ export class CoordinatorAssignComponent implements OnInit {
   loadVolunteers(): void {
     this.volunteersLoading = true;
     this.volunteersError = false;
+    this.recomputeState();
     this.volunteersApi.list().subscribe({
       next: (volunteers) => {
         this.volunteers = volunteers;
         this.volunteersLoading = false;
+        this.recomputeState();
       },
       error: (error: unknown) => {
         this.volunteersLoading = false;
         this.volunteersError = true;
+        this.recomputeState();
         this.showError('Không tải được danh sách tình nguyện viên', error);
       }
     });
@@ -214,10 +219,12 @@ export class CoordinatorAssignComponent implements OnInit {
     if (!warehouseId) {
       this.inventoriesLoading = false;
       this.updateAllocationValidators();
+      this.recomputeState();
       return;
     }
 
     this.inventoriesLoading = true;
+    this.recomputeState();
     this.catalog.inventories(warehouseId).subscribe({
       next: (inventories) => {
         if (requestVersion !== this.inventoryRequestVersion) return;
@@ -230,6 +237,7 @@ export class CoordinatorAssignComponent implements OnInit {
         if (requestVersion !== this.inventoryRequestVersion) return;
         this.inventoriesLoading = false;
         this.inventoriesError = true;
+        this.recomputeState();
         this.showError('Không tải được tồn khả dụng của kho', error);
       }
     });
@@ -256,6 +264,15 @@ export class CoordinatorAssignComponent implements OnInit {
   isOutOfStock(itemId: string): boolean {
     const available = this.availableQuantity(itemId);
     return available !== null && available <= 0;
+  }
+
+  allocationExceedsLimits(index: number): boolean {
+    const allocation = this.allocations.at(index);
+    const item = this.allocationItem(index);
+    const quantity = allocation?.controls.quantity.value;
+    if (!allocation || !item || quantity === null || quantity === undefined) return false;
+    const available = this.availableQuantity(item.itemId);
+    return quantity > this.remainingQuantity(item) || (available !== null && quantity > available);
   }
 
   availableQuantity(itemId: string): number | null {
@@ -301,9 +318,11 @@ export class CoordinatorAssignComponent implements OnInit {
     };
 
     this.saving = true;
+    this.recomputeState();
     this.assignments.create(payload).subscribe({
       next: () => {
         this.saving = false;
+        this.recomputeState();
         this.messages.add({
           severity: 'success',
           summary: 'Đã phân công yêu cầu',
@@ -313,6 +332,7 @@ export class CoordinatorAssignComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.saving = false;
+        this.recomputeState();
         this.showError('Không thể tạo phân công', error);
       }
     });
@@ -349,6 +369,7 @@ export class CoordinatorAssignComponent implements OnInit {
       allocation.controls.quantity.setValidators(validators);
       allocation.controls.quantity.updateValueAndValidity({ emitEvent: false });
     });
+    this.recomputeState();
   }
 
   private requestStatusLabel(status: ReliefRequestStatus): string {

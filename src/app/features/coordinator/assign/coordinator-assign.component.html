@@ -135,7 +135,7 @@
             <tr>
               <th>Vật tư</th>
               <th class="number-cell">Còn thiếu</th>
-              <th class="number-cell">Khả dụng tại kho</th>
+              <th class="number-cell available-heading">Khả dụng tại kho</th>
               <th class="quantity-column">Số lượng giao</th>
             </tr>
           </thead>
@@ -148,7 +148,7 @@
               <td class="number-cell">
                 {{ remainingForIndex(index) | number }}
               </td>
-              <td class="number-cell" [class.low-stock]="isOutOfStock(allocation.controls.itemId.value)">
+              <td class="number-cell" [class.low-stock]="isOutOfStock(allocation.controls.itemId.value) || allocationExceedsLimits(index)">
                 <ng-container *ngIf="hasInventoryLoaded; else unavailableStock">
                   {{ availableQuantity(allocation.controls.itemId.value) | number }} {{ allocationItem(index)?.unit }}
                 </ng-container>
@@ -177,7 +177,6 @@
       <div class="field">
         <label for="assign-eta">Thời gian dự kiến (ETA)</label>
         <input id="assign-eta" type="datetime-local" pInputText formControlName="eta">
-        <small class="field-hint">Được gửi dưới dạng thời gian UTC ISO 8601.</small>
       </div>
       <div class="field">
         <label for="assign-note">Ghi chú</label>

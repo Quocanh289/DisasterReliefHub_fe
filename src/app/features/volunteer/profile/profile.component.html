@@ -64,7 +64,6 @@
           placeholder="Chọn kỹ năng gợi ý"
           appendTo="body"
         ></p-multiselect>
-        <small class="field-hint">Danh sách gợi ý được tích hợp sẵn; không cần tải danh mục kỹ năng từ API.</small>
       </div>
 
       <div class="field add-skill-row">
@@ -90,7 +89,7 @@
 
       <div class="form-actions">
         <p-button label="Hủy thay đổi" severity="secondary" [outlined]="true" type="button" [disabled]="savingProfile || savingStatus" (onClick)="cancelEdits()"></p-button>
-        <p-button label="Lưu thay đổi" icon="pi pi-save" type="submit" [loading]="savingProfile" [disabled]="savingProfile || savingStatus || loading"></p-button>
+        <p-button label="Lưu thay đổi" icon="pi pi-save" styleClass="save-profile" type="submit" [loading]="savingProfile" [disabled]="savingProfile || savingStatus || loading"></p-button>
       </div>
     </section>
 
