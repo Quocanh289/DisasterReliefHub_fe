@@ -1,0 +1,464 @@
+<section class="page-head">
+  <div>
+    <h1>Phương án phân bổ</h1>
+    <p>Lập phương án nháp, kiểm tra tồn khả dụng và duyệt phân bổ cho tình nguyện viên.</p>
+  </div>
+  <p-button
+    label="Tạo phương án nháp"
+    icon="pi pi-plus"
+    [disabled]="referencesLoading || referencesError"
+    (onClick)="openCreateDialog()"
+  ></p-button>
+</section>
+
+<section class="card plan-list">
+  <div class="card-heading">
+    <div>
+      <h2>Danh sách phương án</h2>
+      <p>Các phương án mới nhất được hiển thị trước.</p>
+    </div>
+    <p-button
+      label="Làm mới"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [outlined]="true"
+      [loading]="plansLoading"
+      (onClick)="loadPlans()"
+    ></p-button>
+  </div>
+
+  <div class="load-error" *ngIf="plansError">
+    <span>Không thể tải danh sách phương án.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadPlans()"></p-button>
+  </div>
+
+  <app-empty-state
+    *ngIf="!plansLoading && !plansError && plans.length === 0"
+    title="Chưa có phương án phân bổ"
+    description="Tạo phương án nháp để bắt đầu sắp xếp yêu cầu, kho, vật tư và tình nguyện viên."
+  ></app-empty-state>
+
+  <div class="table-wrap" *ngIf="plans.length > 0">
+    <p-table [value]="plans" dataKey="id" [loading]="plansLoading" responsiveLayout="scroll">
+      <ng-template #header>
+        <tr>
+          <th>Mã phương án</th>
+          <th>Ghi chú</th>
+          <th>Người tạo</th>
+          <th>Thời gian tạo</th>
+          <th>Trạng thái</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-plan>
+        <tr>
+          <td class="plan-id" [title]="plan.id">#{{ shortId(plan.id) }}</td>
+          <td class="plan-note">{{ plan.note || '—' }}</td>
+          <td class="creator">{{ creatorName(plan.createdBy) }}</td>
+          <td class="created-at">{{ plan.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td><app-status-tag [status]="plan.status"></app-status-tag></td>
+          <td class="details-cell">
+            <p-button
+              label="Xem chi tiết"
+              icon="pi pi-eye"
+              size="small"
+              [outlined]="true"
+              (onClick)="openPlanDetails(plan)"
+            ></p-button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>
+
+<div class="reference-error" *ngIf="referencesError">
+  <span>Không thể tải dữ liệu yêu cầu, kho, TNV, vật tư hoặc sự kiện.</span>
+  <p-button label="Tải lại dữ liệu" severity="secondary" [outlined]="true" size="small" (onClick)="loadReferenceData()"></p-button>
+</div>
+<p class="reference-loading" *ngIf="referencesLoading">
+  <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+  Đang tải dữ liệu tham chiếu...
+</p>
+
+<p-dialog
+  [visible]="createDialogVisible"
+  (visibleChange)="createDialogVisible = $event"
+  header="Tạo phương án nháp"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!creating"
+  styleClass="allocation-plan-dialog"
+>
+  <form [formGroup]="form" class="plan-form">
+    <div class="form-grid">
+      <div class="field">
+        <label for="plan-event">Sự kiện (không bắt buộc)</label>
+        <p-select
+          inputId="plan-event"
+          [options]="events"
+          optionLabel="name"
+          optionValue="id"
+          formControlName="eventId"
+          [disabled]="referencesLoading || referencesError"
+          placeholder="Không gắn sự kiện"
+          [showClear]="true"
+          appendTo="body"
+        ></p-select>
+      </div>
+      <div class="field">
+        <label for="plan-note">Ghi chú</label>
+        <input id="plan-note" pInputText formControlName="note" maxlength="500" placeholder="Ví dụ: Phân bổ đợt cứu trợ sáng nay">
+      </div>
+    </div>
+
+    <div class="form-section-heading">
+      <div>
+        <h3>Các dòng phân bổ</h3>
+        <p>Mỗi dòng chọn một yêu cầu, kho và tình nguyện viên; phương án nháp chưa giữ tồn kho.</p>
+      </div>
+      <p-button label="Thêm dòng" icon="pi pi-plus" size="small" [outlined]="true" type="button" (onClick)="addAllocation()"></p-button>
+    </div>
+
+    <div class="form-error" *ngIf="createAttempted && !pendingRequests.length">
+      Không có yêu cầu nào đang ở trạng thái Pending.
+    </div>
+    <div class="form-error" *ngIf="createAttempted && !warehouses.length">
+      Không có kho nào đang ở trạng thái Active.
+    </div>
+    <div class="form-error" *ngIf="createAttempted && !volunteers.length">
+      Không có tình nguyện viên nào đang ở trạng thái Available.
+    </div>
+    <div class="stock-warning" *ngIf="stockIssueMessage">{{ stockIssueMessage }}</div>
+
+    <div formArrayName="allocations" class="allocation-list">
+      <article
+        class="allocation-card"
+        *ngFor="let allocation of form.controls.allocations.controls; let rowIndex = index"
+        [formGroupName]="rowIndex"
+      >
+        <div class="allocation-heading">
+          <h4>Dòng phân bổ {{ rowIndex + 1 }}</h4>
+          <p-button
+            icon="pi pi-trash"
+            severity="danger"
+            [text]="true"
+            [rounded]="true"
+            type="button"
+            [disabled]="form.controls.allocations.length <= 1 || creating"
+            [ariaLabel]="'Xóa dòng phân bổ ' + (rowIndex + 1)"
+            (onClick)="removeAllocation(rowIndex)"
+          ></p-button>
+        </div>
+
+        <div class="selection-grid">
+          <div class="field">
+            <label [for]="'plan-request-' + rowIndex">Yêu cầu Pending<span class="required">*</span></label>
+            <p-select
+              [inputId]="'plan-request-' + rowIndex"
+              [options]="pendingRequests"
+              optionLabel="requesterName"
+              optionValue="id"
+              formControlName="requestId"
+              [disabled]="referencesLoading || referencesError || pendingRequests.length === 0"
+              [loading]="referencesLoading"
+              placeholder="Chọn yêu cầu"
+              [filter]="true"
+              appendTo="body"
+            >
+              <ng-template #item let-request>
+                <div class="option-content">
+                  <strong>{{ request.requesterName }}</strong>
+                  <span>{{ request.phone }} · Mức {{ request.urgency }}</span>
+                </div>
+              </ng-template>
+              <ng-template #selectedItem let-request>
+                <span>{{ request?.requesterName || 'Chọn yêu cầu' }}</span>
+              </ng-template>
+            </p-select>
+            <small class="field-error" *ngIf="allocation.controls.requestId.invalid && (allocation.controls.requestId.touched || createAttempted)">Vui lòng chọn yêu cầu.</small>
+          </div>
+
+          <div class="field">
+            <label [for]="'plan-warehouse-' + rowIndex">Kho Active<span class="required">*</span></label>
+            <p-select
+              [inputId]="'plan-warehouse-' + rowIndex"
+              [options]="warehouses"
+              optionLabel="name"
+              optionValue="id"
+              formControlName="warehouseId"
+              [disabled]="referencesLoading || referencesError || warehouses.length === 0"
+              [loading]="referencesLoading"
+              placeholder="Chọn kho"
+              [filter]="true"
+              appendTo="body"
+              (onChange)="onWarehouseChanged(rowIndex, $event.value)"
+            ></p-select>
+            <small class="field-error" *ngIf="allocation.controls.warehouseId.invalid && (allocation.controls.warehouseId.touched || createAttempted)">Vui lòng chọn kho Active.</small>
+          </div>
+
+          <div class="field">
+            <label [for]="'plan-volunteer-' + rowIndex">Tình nguyện viên Available<span class="required">*</span></label>
+            <p-select
+              [inputId]="'plan-volunteer-' + rowIndex"
+              [options]="volunteers"
+              optionLabel="fullName"
+              optionValue="id"
+              formControlName="volunteerId"
+              [disabled]="referencesLoading || referencesError || volunteers.length === 0"
+              [loading]="referencesLoading"
+              placeholder="Chọn tình nguyện viên"
+              [filter]="true"
+              appendTo="body"
+            >
+              <ng-template #item let-volunteer>
+                <div class="option-content">
+                  <strong>{{ volunteer.fullName }}</strong>
+                  <span>{{ volunteer.currentLoad }} nhiệm vụ · {{ volunteer.serviceRadiusKm }} km</span>
+                </div>
+              </ng-template>
+            </p-select>
+            <small class="field-error" *ngIf="allocation.controls.volunteerId.invalid && (allocation.controls.volunteerId.touched || createAttempted)">Vui lòng chọn TNV Available.</small>
+          </div>
+
+          <div class="field">
+            <label [for]="'plan-eta-' + rowIndex">Thời gian dự kiến (ETA)</label>
+            <input [id]="'plan-eta-' + rowIndex" type="datetime-local" pInputText formControlName="eta">
+          </div>
+        </div>
+
+        <div class="items-section">
+          <div class="items-heading">
+            <div>
+              <h5>Vật tư và số lượng</h5>
+              <span>Chỉ chọn vật tư có tồn khả dụng tại kho đã chọn.</span>
+            </div>
+            <p-button
+              label="Thêm vật tư"
+              icon="pi pi-plus"
+              size="small"
+              [outlined]="true"
+              type="button"
+              [disabled]="!allocation.controls.warehouseId.value || allocationRowStates[rowIndex].loading || creating"
+              (onClick)="addItem(rowIndex)"
+            ></p-button>
+          </div>
+
+          <div class="inventory-error" *ngIf="allocationRowStates[rowIndex].error">
+            <span>Không tải được tồn kho đã chọn.</span>
+            <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" type="button" (onClick)="retryInventories(rowIndex)"></p-button>
+          </div>
+          <p class="inventory-loading" *ngIf="allocationRowStates[rowIndex].loading">
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            Đang tải tồn khả dụng...
+          </p>
+
+          <div formArrayName="items" class="item-allocation-list">
+            <div
+              class="item-allocation-row"
+              *ngFor="let itemForm of allocation.controls.items.controls; let itemIndex = index"
+              [formGroupName]="itemIndex"
+            >
+              <div class="field item-select">
+                <label [for]="'plan-item-' + rowIndex + '-' + itemIndex">Vật tư<span class="required">*</span></label>
+                <p-select
+                  [inputId]="'plan-item-' + rowIndex + '-' + itemIndex"
+                  [options]="allocationRowStates[rowIndex].inventories"
+                  optionLabel="itemName"
+                  optionValue="itemId"
+                  formControlName="itemId"
+                  [disabled]="!allocation.controls.warehouseId.value || allocationRowStates[rowIndex].loading || allocationRowStates[rowIndex].error || creating"
+                  [loading]="allocationRowStates[rowIndex].loading"
+                  placeholder="Chọn vật tư"
+                  [filter]="true"
+                  appendTo="body"
+                  (onChange)="onItemChanged(rowIndex, itemIndex)"
+                >
+                  <ng-template #item let-inventory>
+                    <div class="option-content">
+                      <strong>{{ inventory.itemName }}</strong>
+                      <span>Tồn khả dụng: {{ inventory.available | number }} {{ inventory.unit }}</span>
+                    </div>
+                  </ng-template>
+                  <ng-template #selectedItem let-inventory>
+                    <span>{{ inventory?.itemName || 'Chọn vật tư' }}</span>
+                  </ng-template>
+                </p-select>
+                <small class="field-error" *ngIf="itemForm.controls.itemId.invalid && (itemForm.controls.itemId.touched || createAttempted)">Vui lòng chọn vật tư.</small>
+              </div>
+
+              <div class="field quantity-field">
+                <label [for]="'plan-quantity-' + rowIndex + '-' + itemIndex">Số lượng<span class="required">*</span></label>
+                <p-inputNumber
+                  [inputId]="'plan-quantity-' + rowIndex + '-' + itemIndex"
+                  formControlName="quantity"
+                  [min]="1"
+                  [max]="selectedInventory(rowIndex, itemIndex)?.available ?? undefined"
+                  [useGrouping]="false"
+                  [showButtons]="true"
+                  [disabled]="!itemForm.controls.itemId.value || creating"
+                ></p-inputNumber>
+                <small class="stock-hint" *ngIf="selectedInventory(rowIndex, itemIndex) as inventory">
+                  Khả dụng: {{ inventory.available | number }} {{ inventory.unit }}
+                </small>
+                <small class="field-error" *ngIf="itemForm.controls.quantity.invalid && (itemForm.controls.quantity.touched || createAttempted)">
+                  Số lượng phải là số nguyên lớn hơn 0 và không vượt tồn khả dụng.
+                </small>
+              </div>
+
+              <p-button
+                icon="pi pi-times"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                type="button"
+                [disabled]="allocation.controls.items.length <= 1 || creating"
+                [ariaLabel]="'Xóa vật tư ' + (itemIndex + 1)"
+                (onClick)="removeItem(rowIndex, itemIndex)"
+              ></p-button>
+            </div>
+            <p class="no-inventory" *ngIf="allocation.controls.warehouseId.value && !allocationRowStates[rowIndex].loading && !allocationRowStates[rowIndex].error && allocationRowStates[rowIndex].inventories.length === 0">
+              Kho chưa có vật tư với tồn khả dụng.
+            </p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </form>
+
+  <ng-template #footer>
+    <p-button label="Đóng" severity="secondary" [outlined]="true" [disabled]="creating" (onClick)="closeCreateDialog()"></p-button>
+    <p-button
+      label="Lưu bản nháp"
+      icon="pi pi-save"
+      [loading]="creating"
+      [disabled]="!canCreatePlan"
+      (onClick)="createPlan()"
+    ></p-button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="detailDialogVisible"
+  (visibleChange)="detailDialogVisible = $event"
+  [header]="selectedPlan ? 'Chi tiết phương án #' + shortId(selectedPlan.id) : 'Chi tiết phương án'"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="allocation-plan-detail-dialog"
+>
+  <div class="detail-loading" *ngIf="detailLoading" role="status">
+    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+    Đang tải chi tiết phương án...
+  </div>
+  <div class="load-error" *ngIf="detailError">
+    <span>Không thể tải chi tiết phương án.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="retryPlanDetails()"></p-button>
+  </div>
+
+  <ng-container *ngIf="selectedPlan as plan">
+    <section class="plan-summary">
+      <div class="summary-status">
+        <app-status-tag [status]="plan.status"></app-status-tag>
+        <span>{{ plan.note || 'Không có ghi chú' }}</span>
+      </div>
+      <dl class="plan-metadata">
+        <dt>Mã phương án</dt>
+        <dd [title]="plan.id">{{ plan.id }}</dd>
+        <dt>Người tạo</dt>
+        <dd>{{ creatorName(plan.createdBy) }}</dd>
+        <dt>Thời gian tạo</dt>
+        <dd>{{ plan.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+        <ng-container *ngIf="plan.approvedBy">
+          <dt>Người duyệt</dt>
+          <dd>{{ creatorName(plan.approvedBy) }}</dd>
+          <dt>Thời gian duyệt</dt>
+          <dd>{{ plan.approvedAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+        </ng-container>
+      </dl>
+    </section>
+
+    <section class="detail-allocations">
+      <h3>Chi tiết phân bổ</h3>
+      <div class="table-wrap" *ngIf="allocationDisplayRows.length > 0">
+        <p-table [value]="allocationDisplayRows" dataKey="id" responsiveLayout="scroll">
+          <ng-template #header>
+            <tr>
+              <th>Yêu cầu</th>
+              <th>Kho</th>
+              <th>Tình nguyện viên</th>
+              <th>Vật tư</th>
+              <th>Số lượng</th>
+              <th>ETA</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-allocation>
+            <tr>
+              <td>{{ allocation.requestName }}</td>
+              <td>{{ allocation.warehouseName }}</td>
+              <td>{{ allocation.volunteerName }}</td>
+              <td>{{ allocation.itemName }}</td>
+              <td>{{ allocation.quantity | number }}</td>
+              <td>{{ allocation.eta ? (allocation.eta | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+      <app-empty-state
+        *ngIf="!detailLoading && allocationDisplayRows.length === 0"
+        title="Phương án chưa có dòng phân bổ"
+        description="Không có dữ liệu allocations trong phương án này."
+      ></app-empty-state>
+    </section>
+
+    <div class="detail-actions" *ngIf="plan.status === 'Draft' && !detailLoading && !detailError">
+      <p-button label="Từ chối" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="openRejectDialog()"></p-button>
+      <p-button label="Phê duyệt" icon="pi pi-check" (onClick)="openApproveDialog()"></p-button>
+    </div>
+  </ng-container>
+</p-dialog>
+
+<p-dialog
+  [visible]="actionDialogVisible"
+  (visibleChange)="actionDialogVisible = $event"
+  [header]="planAction === 'approve' ? 'Xác nhận phê duyệt' : 'Từ chối phương án'"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!actionSubmitting"
+  styleClass="allocation-plan-action-dialog"
+>
+  <p class="action-description" *ngIf="planAction === 'approve'">
+    Khi duyệt, hệ thống sẽ kiểm tra lại tồn kho và trạng thái TNV, giữ tồn, tạo nhiệm vụ và gửi thông báo. Nếu dữ liệu đã thay đổi, thao tác sẽ bị từ chối.
+  </p>
+  <p class="action-description" *ngIf="planAction === 'reject'">
+    Vui lòng nhập lý do từ chối. Ghi chú không được để trống.
+  </p>
+  <form [formGroup]="actionForm" class="action-form">
+    <label for="plan-action-note">{{ planAction === 'reject' ? 'Lý do từ chối' : 'Ghi chú (không bắt buộc)' }}</label>
+    <textarea
+      id="plan-action-note"
+      pTextarea
+      formControlName="note"
+      rows="4"
+      maxlength="1000"
+      [placeholder]="planAction === 'reject' ? 'Nhập lý do từ chối...' : 'Nhập ghi chú khi phê duyệt...'"
+      [disabled]="actionSubmitting"
+    ></textarea>
+    <small class="field-error" *ngIf="planAction === 'reject' && actionForm.controls.note.touched && !actionForm.controls.note.value.trim()">
+      Vui lòng nhập lý do từ chối.
+    </small>
+  </form>
+  <ng-template #footer>
+    <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="actionSubmitting" (onClick)="closeActionDialog()"></p-button>
+    <p-button
+      [label]="planAction === 'approve' ? 'Xác nhận phê duyệt' : 'Xác nhận từ chối'"
+      [icon]="planAction === 'approve' ? 'pi pi-check' : 'pi pi-times'"
+      [severity]="planAction === 'reject' ? 'danger' : 'primary'"
+      [loading]="actionSubmitting"
+      [disabled]="!selectedPlan || (planAction === 'reject' && !actionForm.controls.note.value.trim())"
+      (onClick)="confirmPlanAction()"
+    ></p-button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,192 @@
+<section class="page-head">
+  <div>
+    <h1>Phân công yêu cầu</h1>
+    <p>Chọn kho xuất hàng, tình nguyện viên và số lượng vật tư cần giao</p>
+  </div>
+</section>
+
+<section class="card assignment-card">
+  <div class="load-error" *ngIf="requestsError">
+    <span>Không thể tải yêu cầu cứu trợ.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadRequests()"></p-button>
+  </div>
+  <div class="load-error" *ngIf="warehousesError">
+    <span>Không thể tải danh sách kho.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadWarehouses()"></p-button>
+  </div>
+  <div class="load-error" *ngIf="volunteersError">
+    <span>Không thể tải danh sách tình nguyện viên.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadVolunteers()"></p-button>
+  </div>
+
+  <div class="loading-state" *ngIf="requestsLoading && requests.length === 0" role="status">
+    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+    <span>Đang tải yêu cầu cần phân công...</span>
+  </div>
+
+  <app-empty-state
+    *ngIf="!requestsLoading && !requestsError && assignableRequests.length === 0"
+    title="Không có yêu cầu cần phân công"
+    description="Các yêu cầu mới hoặc đã phân công một phần sẽ xuất hiện tại đây."
+  ></app-empty-state>
+
+  <form *ngIf="assignableRequests.length > 0" [formGroup]="form" (ngSubmit)="submit()" class="assignment-form">
+    <div class="field">
+      <label for="assign-request">Yêu cầu cứu trợ<span class="required">*</span></label>
+      <p-select
+        inputId="assign-request"
+        [options]="requestOptions"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="requestId"
+        [loading]="requestsLoading"
+        placeholder="Chọn yêu cầu"
+        [filter]="true"
+        appendTo="body"
+        (onChange)="onRequestChanged($event.value)"
+      ></p-select>
+      <small class="field-error" *ngIf="form.controls.requestId.invalid && form.controls.requestId.touched">Vui lòng chọn yêu cầu.</small>
+    </div>
+
+    <section class="request-summary" *ngIf="selectedRequest as request">
+      <div class="summary-heading">
+        <div>
+          <strong>{{ request.requesterName }}</strong>
+          <span>{{ request.phone }} · {{ request.affectedPeople }} người cần hỗ trợ</span>
+        </div>
+        <app-urgency-badge [level]="urgencyLevel(request.urgency)"></app-urgency-badge>
+      </div>
+      <app-status-tag [status]="request.status"></app-status-tag>
+    </section>
+
+    <div class="selection-grid">
+      <div class="field">
+        <label for="assign-warehouse">Kho xuất hàng<span class="required">*</span></label>
+        <p-select
+          inputId="assign-warehouse"
+          [options]="warehouseOptions"
+          optionLabel="label"
+          optionValue="value"
+          formControlName="warehouseId"
+          [loading]="warehousesLoading"
+          [disabled]="warehousesLoading || warehousesError || warehouses.length === 0"
+          placeholder="Chọn kho"
+          [filter]="true"
+          appendTo="body"
+          (onChange)="onWarehouseChanged($event.value)"
+        ></p-select>
+        <small class="field-error" *ngIf="form.controls.warehouseId.invalid && form.controls.warehouseId.touched">Vui lòng chọn kho xuất hàng.</small>
+        <app-empty-state
+          *ngIf="!warehousesLoading && !warehousesError && warehouses.length === 0"
+          title="Chưa có kho hàng"
+          description="Tạo kho hàng trước khi thực hiện phân công."
+        ></app-empty-state>
+      </div>
+      <div class="field">
+        <label for="assign-volunteer">Tình nguyện viên<span class="required">*</span></label>
+        <p-select
+          inputId="assign-volunteer"
+          [options]="volunteerOptions"
+          optionLabel="label"
+          optionValue="value"
+          formControlName="volunteerId"
+          [loading]="volunteersLoading"
+          [disabled]="volunteersLoading || volunteersError || availableVolunteers.length === 0"
+          placeholder="Chọn TNV đang sẵn sàng"
+          [filter]="true"
+          appendTo="body"
+        ></p-select>
+        <small class="field-hint">Chỉ hiển thị tình nguyện viên có trạng thái Available.</small>
+        <small class="field-error" *ngIf="form.controls.volunteerId.invalid && form.controls.volunteerId.touched">Vui lòng chọn TNV đang sẵn sàng.</small>
+        <app-empty-state
+          *ngIf="!volunteersLoading && !volunteersError && availableVolunteers.length === 0"
+          title="Chưa có TNV sẵn sàng"
+          description="Chỉ tình nguyện viên có trạng thái Available mới được phân công."
+        ></app-empty-state>
+      </div>
+    </div>
+
+    <section class="field">
+      <div class="section-title">
+        <div>
+          <h2>Vật tư phân công</h2>
+          <p>Không thể giao nhiều hơn nhu cầu còn thiếu hoặc tồn khả dụng.</p>
+        </div>
+        <span *ngIf="inventoriesLoading" class="field-hint">Đang tải tồn kho...</span>
+      </div>
+
+      <div class="load-error inventory-error" *ngIf="inventoriesError">
+        <span>Không tải được tồn khả dụng của kho đã chọn.</span>
+        <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="loadInventories()"></p-button>
+      </div>
+      <app-empty-state
+        *ngIf="!selectedRequest"
+        title="Chọn yêu cầu trước"
+        description="Danh sách vật tư sẽ được nạp theo yêu cầu đã chọn."
+      ></app-empty-state>
+      <app-empty-state
+        *ngIf="selectedRequest && allocations.length === 0"
+        title="Yêu cầu không còn vật tư cần giao"
+        description="Hãy tải lại danh sách yêu cầu để kiểm tra trạng thái mới nhất."
+      ></app-empty-state>
+      <div class="table-wrap" *ngIf="allocations.length > 0">
+        <table class="allocation-table">
+          <thead>
+            <tr>
+              <th>Vật tư</th>
+              <th class="number-cell">Còn thiếu</th>
+              <th class="number-cell available-heading">Khả dụng tại kho</th>
+              <th class="quantity-column">Số lượng giao</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="items">
+            <tr *ngFor="let allocation of allocations.controls; let index = index" [formGroupName]="index">
+              <td>
+                <strong>{{ allocationItem(index)?.itemName }}</strong>
+                <span class="unit">{{ allocationItem(index)?.unit }}</span>
+              </td>
+              <td class="number-cell">
+                {{ remainingForIndex(index) | number }}
+              </td>
+              <td class="number-cell" [class.low-stock]="isOutOfStock(allocation.controls.itemId.value) || allocationExceedsLimits(index)">
+                <ng-container *ngIf="hasInventoryLoaded; else unavailableStock">
+                  {{ availableQuantity(allocation.controls.itemId.value) | number }} {{ allocationItem(index)?.unit }}
+                </ng-container>
+                <ng-template #unavailableStock>
+                  <span>{{ inventoriesLoading ? 'Đang tải…' : (form.controls.warehouseId.value ? 'Không có' : 'Chọn kho') }}</span>
+                </ng-template>
+              </td>
+              <td>
+                <p-inputNumber
+                  inputId="allocation-quantity-{{ index }}"
+                  formControlName="quantity"
+                  [min]="1"
+                  [max]="allocationItem(index) ? remainingQuantity(allocationItem(index)!) : undefined"
+                  [showButtons]="true"
+                  [useGrouping]="false"
+                ></p-inputNumber>
+                <small class="field-error" *ngIf="allocationMessage(index) as issue">{{ issue }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="selection-grid optional-fields">
+      <div class="field">
+        <label for="assign-eta">Thời gian dự kiến (ETA)</label>
+        <input id="assign-eta" type="datetime-local" pInputText formControlName="eta">
+      </div>
+      <div class="field">
+        <label for="assign-note">Ghi chú</label>
+        <input id="assign-note" pInputText formControlName="note" placeholder="Ghi chú cho chuyến cứu trợ">
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <p-button label="Quay lại" severity="secondary" [outlined]="true" type="button" (onClick)="goBack()"></p-button>
+      <p-button label="Xác nhận phân công" icon="pi pi-check" type="submit" [loading]="saving" [disabled]="!canSubmit"></p-button>
+    </div>
+  </form>
+</section>

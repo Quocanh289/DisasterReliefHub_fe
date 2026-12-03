@@ -1,0 +1,59 @@
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.page-head p { margin: 4px 0 0; color: var(--muted); }
+.plan-list { padding: 0; overflow: hidden; }
+.card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.card-heading h2 { margin: 0; font-size: 17px; }
+.card-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.table-wrap { min-width: 0; overflow-x: auto; }
+.plan-id { min-width: 100px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+.plan-note { min-width: 170px; max-width: 320px; overflow-wrap: anywhere; }
+.creator { min-width: 150px; overflow-wrap: anywhere; }
+.created-at { min-width: 130px; white-space: nowrap; font-size: 12px; }
+.details-cell { min-width: 135px; white-space: nowrap; }
+.load-error, .reference-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; color: var(--danger); font-size: 12px; }
+.plan-form { display: flex; flex-direction: column; gap: 16px; }
+.form-grid, .selection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.field > label, .action-form > label { font-size: 13px; font-weight: 600; }
+.required { margin-left: 3px; color: var(--danger); }
+.form-section-heading, .allocation-heading, .items-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.allocation-list { display: flex; flex-direction: column; gap: 12px; }
+.allocation-card { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: #FAFBFC; }
+.items-heading { align-items: flex-end; }
+.item-allocation-list { display: flex; flex-direction: column; gap: 10px; }
+.item-allocation-row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px) 36px; align-items: end; gap: 12px; }
+.option-content { display: flex; flex-direction: column; gap: 2px; }
+.option-content span { color: var(--muted); font-size: 11px; }
+.inventory-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--danger); font-size: 12px; }
+.field-error, .form-error { color: var(--danger); font-size: 11px; }
+.form-error { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--danger-soft); }
+.stock-warning { padding: 9px 11px; border-radius: var(--radius-sm); color: #92400E; background: var(--warning-soft); font-size: 12px; }
+.plan-summary { display: flex; flex-direction: column; gap: 14px; }
+.summary-status { display: flex; align-items: center; gap: 10px; }
+.summary-status > span:last-child { color: var(--muted); }
+.plan-metadata { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 7px 12px; margin: 0; font-size: 12px; }
+.plan-metadata dt { color: var(--muted); }
+.plan-metadata dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.detail-allocations { margin-top: 18px; }
+.detail-allocations h3 { margin: 0 0 10px; font-size: 15px; }
+.detail-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+.detail-loading { display: flex; align-items: center; gap: 8px; padding: 12px 0; color: var(--muted); }
+.action-description { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.action-form { display: flex; flex-direction: column; gap: 8px; }
+
+@media (max-width: 760px) {
+  .page-head, .card-heading { align-items: flex-start; flex-direction: column; }
+  .form-grid, .selection-grid { grid-template-columns: minmax(0, 1fr); }
+  .item-allocation-row { grid-template-columns: minmax(0, 1fr) minmax(125px, 170px) 32px; gap: 10px; }
+  .allocation-card { padding: 11px; }
+  .items-heading { align-items: flex-start; flex-direction: column; }
+  .detail-actions { flex-wrap: wrap; }
+}
+
+@media (max-width: 480px) {
+  .item-allocation-row { grid-template-columns: minmax(0, 1fr) 32px; }
+  .item-select { grid-column: 1 / -1; }
+  .quantity-field { grid-column: 1; }
+  .item-allocation-row > p-button { grid-column: 2; grid-row: 2; }
+  .plan-metadata { grid-template-columns: 105px minmax(0, 1fr); }
+}

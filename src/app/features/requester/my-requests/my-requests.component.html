@@ -1,0 +1,108 @@
+<section class="page-head">
+  <div>
+    <h1>Yêu cầu của tôi</h1>
+    <p>Theo dõi trạng thái các yêu cầu cứu trợ đã gửi</p>
+  </div>
+  <p-button label="Gửi yêu cầu mới" icon="pi pi-plus" (onClick)="newRequest()"></p-button>
+</section>
+
+<section class="card requests-card">
+  <div class="requests-toolbar">
+    <span class="request-count">{{ requests.length }} yêu cầu</span>
+  </div>
+
+  <div class="loading-state" *ngIf="loading && requests.length === 0" role="status">
+    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+    <span>Đang tải yêu cầu...</span>
+  </div>
+
+  <app-empty-state
+    *ngIf="!loading && !loadError && requests.length === 0"
+    title="Bạn chưa gửi yêu cầu nào"
+    description="Khi cần hỗ trợ, hãy tạo yêu cầu cứu trợ mới."
+  ></app-empty-state>
+
+  <div *ngIf="loadError" class="load-error">
+    <span>Không thể tải danh sách yêu cầu.</span>
+    <p-button label="Thử lại" severity="secondary" [outlined]="true" (onClick)="loadRequests()"></p-button>
+  </div>
+
+  <div class="table-wrap" *ngIf="requests.length > 0">
+    <p-table [value]="requests" dataKey="id" [loading]="loading" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+      <ng-template #body let-request>
+        <tr class="request-row">
+          <td class="request-card-cell">
+            <article class="request-entry">
+              <header class="request-entry-header">
+                <div class="request-identity">
+                  <span class="request-id">Mã yêu cầu <strong>#{{ request.id }}</strong></span>
+                  <time class="request-time" [attr.datetime]="request.createdAt">{{ request.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
+                </div>
+                <div class="request-badges">
+                  <app-urgency-badge [level]="request.urgency"></app-urgency-badge>
+                  <app-status-tag [status]="request.status"></app-status-tag>
+                </div>
+              </header>
+
+              <div class="request-entry-body">
+                <div class="request-facts">
+                  <div class="request-fact">
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                    <span><strong>{{ request.affectedPeople | number }}</strong> người bị ảnh hưởng</span>
+                  </div>
+                  <div class="request-fact">
+                    <i class="pi pi-map-marker" aria-hidden="true"></i>
+                    <span>{{ request.location.latitude | number:'1.4-6' }}, {{ request.location.longitude | number:'1.4-6' }}</span>
+                  </div>
+                </div>
+
+                <div class="items-cell">
+                  <div class="request-item" *ngFor="let item of request.items">
+                    <div class="item-line">
+                      <strong>{{ item.itemName }}</strong>
+                      <span>{{ item.quantityFulfilled | number }} / {{ item.quantityNeeded | number }} {{ item.unit }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="request-progress">
+                <div class="progress-label">
+                  <span>Tiến độ vật tư</span>
+                  <strong>{{ requestQuantityFulfilled(request) | number }} / {{ requestQuantityNeeded(request) | number }}</strong>
+                </div>
+                <div class="progress-track" role="progressbar"
+                  [attr.aria-valuenow]="requestProgressPercent(request)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="'Tiến độ vật tư yêu cầu ' + request.id">
+                  <span [style.width.%]="requestProgressPercent(request)"></span>
+                </div>
+              </div>
+
+              <footer class="request-entry-footer">
+                <span class="items-count">{{ request.items.length }} loại vật tư</span>
+                <p-button
+                  *ngIf="request.status === 'Pending'"
+                  label="Hủy yêu cầu"
+                  icon="pi pi-times"
+                  severity="danger"
+                  [outlined]="true"
+                  size="small"
+                  [loading]="cancellingId === request.id"
+                  [disabled]="cancellingId !== null"
+                  (onClick)="requestCancellation(request)"
+                ></p-button>
+              </footer>
+            </article>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="7"></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>
+
+<p-confirmDialog></p-confirmDialog>

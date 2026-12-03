@@ -1,0 +1,30 @@
+.page-head { margin-bottom: 16px; }
+.page-head p { margin: 4px 0 0; color: var(--muted); }
+.audit-card { padding: 0; overflow: hidden; }
+.filter-bar { display: flex; align-items: flex-end; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.field label { font-size: 12px; font-weight: 600; }
+.action-filter { flex: 1 1 220px; }
+.date-filter { flex: 1 1 190px; }
+.date-filter input { width: 100%; }
+.filter-actions { display: flex; gap: 12px; }
+.filter-error, .load-error { margin: 0; padding: 10px 16px; color: var(--danger); font-size: 12px; }
+.load-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.table-wrap { min-width: 0; overflow-x: auto; }
+.created-at { min-width: 150px; white-space: nowrap; font-size: 12px; }
+.identifier { min-width: 150px; max-width: 230px; overflow-wrap: anywhere; font-family: monospace; font-size: 12px; }
+.action-name { min-width: 190px; font-weight: 600; }
+.compare-cell { min-width: 165px; white-space: nowrap; }
+.audit-metadata { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 7px 12px; margin: 0 0 16px; font-size: 12px; }
+.audit-metadata dt { color: var(--muted); }
+.audit-metadata dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.json-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.json-panel { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.json-panel h2 { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); background: #F8FAFC; font-size: 13px; }
+.json-panel pre { min-height: 120px; max-height: 55vh; margin: 0; padding: 12px; overflow: auto; color: var(--text); background: var(--surface); font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .filter-bar { align-items: stretch; flex-direction: column; }
+  .filter-actions { justify-content: flex-end; }
+  .json-comparison { grid-template-columns: minmax(0, 1fr); }
+}

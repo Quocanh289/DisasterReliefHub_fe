@@ -1,3 +1,167 @@
+:root {
+  --primary: #1D63DC;
+  --primary-dark: #1749A8;
+  --primary-soft: #EFF6FF;
+  --warning: #F59E0B;
+  --warning-soft: #FEF3C7;
+  --danger: #DC2626;
+  --danger-soft: #FEE2E2;
+  --success: #16A34A;
+  --success-soft: #DCFCE7;
+  --neutral-soft: #F1F5F9;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --text: #1F2937;
+  --muted: #64748B;
+  --border: #E2E8F0;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .08);
+  --space: 8px;
+  --font: "Inter", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  color-scheme: light;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; font-family: Inter, Arial, sans-serif; color: #1e293b; background: #f8fafc; }
+html, body { min-height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+}
 button, input, select, textarea { font: inherit; }
+a { color: var(--primary); text-decoration: none; }
+h1 { margin: 0; font-size: 22px; font-weight: 700; }
+h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.p-component { font-family: var(--font); }
+
+/* Shared layout and utility styles */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.page-head p { margin: 4px 0 0; color: var(--muted); }
+.page-card, .card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.card { padding: 20px 24px; }
+.page-card { display: block; padding: 24px; }
+.page-card p { margin: 8px 0 0; color: var(--muted); }
+.card.p0 { padding: 0; overflow: hidden; }
+.card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.card-head h2 { margin: 0; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.small { font-size: 12px; }
+.muted, .field-hint { color: var(--muted); }
+.required { margin-left: 2px; color: var(--danger); }
+.field-error { color: var(--danger); font-size: 12px; }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.field label, .role-field legend { color: var(--text); font-size: 13px; font-weight: 600; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.number-cell, .num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+.load-error, .catalog-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: #991B1B;
+  background: var(--danger-soft);
+}
+.loading-state { display: flex; min-height: 180px; align-items: center; justify-content: center; gap: 8px; color: var(--muted); }
+
+/* PrimeNG controls use the same dimensions, colors and focus treatment as the shell. */
+.p-button {
+  height: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-sm) !important;
+  font-family: var(--font);
+  font-weight: 600;
+}
+.p-button-primary,
+.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-text):not(.p-button-outlined) {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+}
+.p-button.p-button-danger { border-color: var(--danger) !important; background: var(--danger) !important; }
+.p-button.p-button-success { border-color: var(--success) !important; background: var(--success) !important; }
+.p-button.p-button-outlined { background: var(--surface) !important; }
+.p-inputtext,
+.p-select,
+.p-inputnumber,
+.p-inputnumber-input,
+.p-textarea {
+  height: 40px;
+  min-height: 40px;
+  border-color: var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  color: var(--text) !important;
+  font-family: var(--font);
+}
+.p-inputnumber-button { height: 40px; }
+.p-textarea { height: auto; }
+.p-inputtext:enabled:focus,
+.p-select:not(.p-disabled).p-focus,
+.p-inputnumber-input:enabled:focus,
+.p-textarea:enabled:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 2px rgba(29, 99, 220, .16) !important;
+}
+.p-inputtext:disabled, .p-inputnumber-input:disabled { background: #F1F5F9; }
+.p-toggleswitch .p-toggleswitch-slider { border-radius: 999px; }
+.p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider { background: var(--success); }
+.p-dialog { border-radius: var(--radius) !important; }
+.p-dialog .p-dialog-header { border-bottom: 1px solid var(--border); }
+.p-dialog .p-dialog-footer { border-top: 1px solid var(--border); }
+.p-paginator { border: 0; }
+.p-datatable { border-radius: var(--radius); }
+.p-datatable-table { border-collapse: collapse; }
+.p-datatable .p-datatable-thead > tr > th {
+  border-bottom: 1px solid var(--border);
+  background: #F8FAFC;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.p-datatable .p-datatable-tbody > tr > td {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.p-datatable .p-datatable-tbody > tr:last-child > td { border-bottom: 0; }
+.p-tabs .p-tablist { border-bottom: 1px solid var(--border); }
+.p-tabs .p-tab { color: var(--muted); font-weight: 600; }
+.p-tabs .p-tab.p-tab-active { border-color: var(--primary); color: var(--primary); }
+
+/* Leaflet markers */
+.leaflet-relief-marker { border: 0; background: transparent; }
+.leaflet-relief-marker span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .25);
+}
+.leaflet-relief-marker-red span { background: var(--danger); }
+.leaflet-relief-marker-blue span { background: var(--primary); }
+.leaflet-relief-marker-green span { background: var(--success); }
+.leaflet-relief-marker-orange span { background: var(--warning); }
+.leaflet-relief-marker-purple span { background: #7C3AED; }
+
+@media (max-width: 768px) {
+  .page-head { align-items: flex-start; }
+  .form-grid { grid-template-columns: 1fr; }
+  .p-datatable-wrapper { overflow-x: auto; }
+}
